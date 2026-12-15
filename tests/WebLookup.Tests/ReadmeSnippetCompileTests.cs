@@ -44,8 +44,12 @@ public class ReadmeSnippetCompileTests
 
     private static readonly IReadOnlyList<MetadataReference> References = SnippetCompiler.ReferencesFor(
         typeof(WebSearchClient).Assembly,
+        typeof(WebLookup.Tools.WebSearchTools).Assembly,
         Assembly.Load("Microsoft.Extensions.DependencyInjection"),
-        Assembly.Load("Microsoft.Extensions.DependencyInjection.Abstractions"));
+        Assembly.Load("Microsoft.Extensions.DependencyInjection.Abstractions"),
+        Assembly.Load("Microsoft.Extensions.AI.Abstractions"),
+        Assembly.Load("ModelContextProtocol"),
+        Assembly.Load("ModelContextProtocol.Core"));
 
     private static readonly SnippetCompiler Compiler = new(References)
     {

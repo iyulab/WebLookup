@@ -6,6 +6,8 @@
   <ItemGroup>
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
+    <!-- WebLookup.Tools: the web_search tool as an MCP server tool and an in-process AIFunction -->
+    <PackageVersion Include="ModelContextProtocol" Version="2.4.1" />
     <!-- Test (xUnit v3 / Microsoft.Testing.Platform) -->
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />

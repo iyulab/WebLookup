@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <PackageId>WebLookup.Tools</PackageId>
+    <Description>The web_search tool for AI agents over WebLookup: one definition offered as an MCP server tool (read-only, open-world) and as an in-process Microsoft.Extensions.AI AIFunction. Returns titles, URLs and snippets; it never reads the pages.</Description>
+    <PackageTags>search;web;mcp;agent;tool;ai;function-calling</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ModelContextProtocol" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\WebLookup\WebLookup.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="WebLookup.Tests" />
+  </ItemGroup>
+
+</Project>

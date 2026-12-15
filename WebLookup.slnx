@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/WebLookup/WebLookup.csproj" />
+    <Project Path="src/WebLookup.Tools/WebLookup.Tools.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/WebLookup.Tests/WebLookup.Tests.csproj" />

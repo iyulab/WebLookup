@@ -28,6 +28,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\WebLookup\WebLookup.csproj" />
+    <ProjectReference Include="..\..\src\WebLookup.Tools\WebLookup.Tools.csproj" />
   </ItemGroup>
 
   <ItemGroup>

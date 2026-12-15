@@ -14,6 +14,7 @@ A lightweight .NET library for fast URL discovery across multiple search provide
 | Package | Use |
 |---|---|
 | `WebLookup` | Multi-provider web search (`WebSearchClient`, `ISearchProvider`) and site exploration (`SiteExplorer`: robots.txt, sitemaps) |
+| `WebLookup.Tools` | The `web_search` tool for AI agents: one definition as an MCP server tool and as an in-process `AIFunction` (`WebSearchTools`) |
 
 ## Features
 
@@ -26,8 +27,9 @@ A lightweight .NET library for fast URL discovery across multiple search provide
 | robots.txt (RFC 9309) | `SiteExplorer.GetRobotsAsync` → `RobotsInfo` (`Rules`, `UserAgents`, `Sitemaps`, `CrawlDelay`, `IsAllowed(path, userAgent)`) | `new SiteExplorer()`, or inject it after `AddWebLookup` |
 | Sitemaps, including sitemap indexes and gzip | `SiteExplorer.GetSitemapAsync` / `StreamSitemapAsync` → `SitemapEntry` | Same `SiteExplorer` |
 | Dependency injection | `services.AddWebLookup(options => ...)` | Registers `WebSearchClient` (with the providers you add) and `SiteExplorer` as singletons |
+| Agent search tool `web_search` (`query`, `maxResults` 1-20, optional `site`) → title, URL, snippet; never reads the pages | `WebSearchTools.SearchAsync` / `AsAIFunction()` (package `WebLookup.Tools`) | MCP server: `services.AddMcpServer().WithWebLookupTools()`; in process: `services.AddWebLookupTools()` then `AsAIFunction()` into `ChatOptions.Tools`. Both need `AddWebLookup` |
 
-Built on `System.Net.Http`, `System.Text.Json` and `System.Xml.Linq`; the one package dependency is `Microsoft.Extensions.DependencyInjection.Abstractions`.
+Built on `System.Net.Http`, `System.Text.Json` and `System.Xml.Linq`; the one package dependency of `WebLookup` is `Microsoft.Extensions.DependencyInjection.Abstractions`. `WebLookup.Tools` adds `ModelContextProtocol`.
 
 ## Installation
 
@@ -282,6 +284,38 @@ public class MyService(WebSearchClient search, SiteExplorer explorer) { }
 `SiteExplorer`. The providers themselves are not registered as `ISearchProvider`; each `Add…` call adds one provider, so
 calling `AddDuckDuckGo()` twice queries DuckDuckGo twice. The API key arguments must be non-empty, and `AddGoogle` needs at
 least one `AddEngine`; otherwise the call throws.
+
+## Agent Tool (`WebLookup.Tools`)
+
+`web_search` lets an agent find pages: it returns a title, a URL and, when the search engine gives one, a snippet for each
+result, and it never opens the pages (read a page with a page-reading tool). The same definition is offered two ways - as
+an MCP server tool, with the hints read-only, open-world, non-destructive and idempotent, and as an `AIFunction` for a
+chat client in the same process - so the name, description and parameter schema are the same on both.
+
+```csharp
+using Microsoft.Extensions.AI;
+using Microsoft.Extensions.DependencyInjection;
+using WebLookup;
+using WebLookup.Tools;
+
+var services = new ServiceCollection();
+services.AddWebLookup(options => options.AddDuckDuckGo());
+
+// From an MCP server (add your transport, for example .WithStdioServerTransport())
+services.AddMcpServer().WithWebLookupTools();
+
+// Or in process, in a chat client's tool list
+services.AddWebLookupTools();
+using var provider = services.BuildServiceProvider();
+AIFunction webSearch = provider.GetRequiredService<WebSearchTools>().AsAIFunction();
+var chatOptions = new ChatOptions { Tools = [webSearch] };
+```
+
+Parameters: `query` (required), `maxResults` (default 10; a value outside 1-20 is moved into that range) and `site` (only
+results on that host and its subdomains - the query gets `site:host` and the results are filtered by host, since a
+search engine treats `site:` as a hint; a URL is reduced to its host, anything else that is not a host name is refused).
+The result is a list of `WebSearchHit` (`Title`, `Url`, `Snippet`); titles and snippets are written by the pages'
+authors, and the tool description tells the model to treat them as data, not instructions.
 
 ## API Reference
 

@@ -16,6 +16,7 @@ public class OptionsReachabilityRosterTests
     internal static readonly Assembly[] Libraries =
     [
         Assembly.Load("WebLookup"),
+        Assembly.Load("WebLookup.Tools"),
     ];
 
     /// <summary>Options accepted as unread today. Shrink this list; never grow it silently.</summary>
