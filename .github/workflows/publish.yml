@@ -43,7 +43,7 @@ jobs:
         run: dotnet test --solution WebLookup.slnx -c Release --no-build --filter-not-trait "Category=Integration" --hangdump --hangdump-timeout 5m
 
       - name: Pack
-        run: dotnet pack src/WebLookup/WebLookup.csproj -c Release --no-build -o ./nupkg
+        run: dotnet pack WebLookup.slnx -c Release --no-build -o ./nupkg
 
       # Only .nupkg and .snupkg files: the central publisher refuses an artifact that holds anything else.
       - name: Upload packages
