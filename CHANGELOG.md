@@ -4,7 +4,7 @@ All notable changes to this project are documented in this file. Versions follow
 [Semantic Versioning](https://semver.org/); while the major version is 0, a minor release may contain
 breaking changes, and each one is marked **Breaking** with a migration note.
 
-## [Unreleased]
+## [0.6.0] - 2026-12-17
 
 ### Added
 - **New package `WebLookup.Tools`: the `web_search` tool for AI agents.** One definition is offered as an MCP server tool (`services.AddMcpServer().WithWebLookupTools()`; hints read-only, open-world, non-destructive, idempotent) and as an in-process `AIFunction` (`services.AddWebLookupTools()`, then `WebSearchTools.AsAIFunction()`), with the same name, description and parameter schema. Parameters: `query`, `maxResults` (1-20, default 10), optional `site` (the host and its subdomains; results on other hosts are dropped). It returns `WebSearchHit` (`Title`, `Url`, `Snippet`) and never reads the pages; the description tells the model that titles and snippets are untrusted text. Depends on `ModelContextProtocol`; `WebLookup` itself gains no dependency.
