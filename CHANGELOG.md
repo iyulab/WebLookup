@@ -4,7 +4,7 @@ All notable changes to this project are documented in this file. Versions follow
 [Semantic Versioning](https://semver.org/); while the major version is 0, a minor release may contain
 breaking changes, and each one is marked **Breaking** with a migration note.
 
-## [Unreleased]
+## [0.7.0] - 2026-12-25
 
 ### Changed
 - **Breaking by observation: `WebSearchClient` orders the merged results by rank instead of listing one provider after the other.** Reciprocal rank fusion: each provider gives a result `1 / (60 + its place)`, a URL several providers return adds them up, and equal sums keep the order of the providers. A caller that keeps the first few results - the `web_search` tool does - used to see only the first provider's. Which provider's copy of a duplicate URL is kept has not changed. Migration: none, unless you relied on results being grouped by provider; group by `SearchResult.Provider`.
