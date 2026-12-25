@@ -1,0 +1,145 @@
+# Rows taken from robots_test.cc of https://github.com/google/robotstxt, Copyright 2019 Google LLC,
+# licensed under the Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0).
+# Changed: each check became one row (test name and number, robots.txt with \n escapes, agent, path, the answer Google expects),
+# the URL was cut to its path, and the note column was added. Not taken: the user-agent syntax checks and the line-length test.
+id	robots	agent	path	expected	note
+GoogleOnly_SystemTest-1		FooBot		allow	
+GoogleOnly_SystemTest-2	user-agent: FooBot\ndisallow: /\n			allow	
+GoogleOnly_SystemTest-3	user-agent: FooBot\ndisallow: /\n	FooBot		disallow	
+GoogleOnly_SystemTest-4				allow	
+ID_LineSyntax_Line-1	user-agent: FooBot\ndisallow: /\n	FooBot	/x/y	disallow	
+ID_LineSyntax_Line-2	foo: FooBot\nbar: /\n	FooBot	/x/y	allow	
+ID_LineSyntax_Line-3	user-agent FooBot\ndisallow /\n	FooBot	/x/y	disallow	choice: a line without a colon is not a rule line; Google accepts it as a typo of one
+ID_LineSyntax_Groups-1	allow: /foo/bar/\n\nuser-agent: FooBot\ndisallow: /\nallow: /x/\nuser-agent: BarBot\ndisallow: /\nallow: /y/\n\n\nallow: /w/\nuser-agent: BazBot\n\nuser-agent: FooBot\nallow: /z/\ndisallow: /\n	FooBot	/x/b	allow	
+ID_LineSyntax_Groups-2	allow: /foo/bar/\n\nuser-agent: FooBot\ndisallow: /\nallow: /x/\nuser-agent: BarBot\ndisallow: /\nallow: /y/\n\n\nallow: /w/\nuser-agent: BazBot\n\nuser-agent: FooBot\nallow: /z/\ndisallow: /\n	FooBot	/z/d	allow	
+ID_LineSyntax_Groups-3	allow: /foo/bar/\n\nuser-agent: FooBot\ndisallow: /\nallow: /x/\nuser-agent: BarBot\ndisallow: /\nallow: /y/\n\n\nallow: /w/\nuser-agent: BazBot\n\nuser-agent: FooBot\nallow: /z/\ndisallow: /\n	FooBot	/y/c	disallow	
+ID_LineSyntax_Groups-4	allow: /foo/bar/\n\nuser-agent: FooBot\ndisallow: /\nallow: /x/\nuser-agent: BarBot\ndisallow: /\nallow: /y/\n\n\nallow: /w/\nuser-agent: BazBot\n\nuser-agent: FooBot\nallow: /z/\ndisallow: /\n	BarBot	/y/c	allow	
+ID_LineSyntax_Groups-5	allow: /foo/bar/\n\nuser-agent: FooBot\ndisallow: /\nallow: /x/\nuser-agent: BarBot\ndisallow: /\nallow: /y/\n\n\nallow: /w/\nuser-agent: BazBot\n\nuser-agent: FooBot\nallow: /z/\ndisallow: /\n	BarBot	/w/a	allow	
+ID_LineSyntax_Groups-6	allow: /foo/bar/\n\nuser-agent: FooBot\ndisallow: /\nallow: /x/\nuser-agent: BarBot\ndisallow: /\nallow: /y/\n\n\nallow: /w/\nuser-agent: BazBot\n\nuser-agent: FooBot\nallow: /z/\ndisallow: /\n	BarBot	/z/d	disallow	
+ID_LineSyntax_Groups-7	allow: /foo/bar/\n\nuser-agent: FooBot\ndisallow: /\nallow: /x/\nuser-agent: BarBot\ndisallow: /\nallow: /y/\n\n\nallow: /w/\nuser-agent: BazBot\n\nuser-agent: FooBot\nallow: /z/\ndisallow: /\n	BazBot	/z/d	allow	
+ID_LineSyntax_Groups-8	allow: /foo/bar/\n\nuser-agent: FooBot\ndisallow: /\nallow: /x/\nuser-agent: BarBot\ndisallow: /\nallow: /y/\n\n\nallow: /w/\nuser-agent: BazBot\n\nuser-agent: FooBot\nallow: /z/\ndisallow: /\n	FooBot	/foo/bar/	disallow	
+ID_LineSyntax_Groups-9	allow: /foo/bar/\n\nuser-agent: FooBot\ndisallow: /\nallow: /x/\nuser-agent: BarBot\ndisallow: /\nallow: /y/\n\n\nallow: /w/\nuser-agent: BazBot\n\nuser-agent: FooBot\nallow: /z/\ndisallow: /\n	BarBot	/foo/bar/	disallow	
+ID_LineSyntax_Groups-10	allow: /foo/bar/\n\nuser-agent: FooBot\ndisallow: /\nallow: /x/\nuser-agent: BarBot\ndisallow: /\nallow: /y/\n\n\nallow: /w/\nuser-agent: BazBot\n\nuser-agent: FooBot\nallow: /z/\ndisallow: /\n	BazBot	/foo/bar/	disallow	
+ID_LineSyntax_Groups_OtherRules-1	User-agent: BarBot\nSitemap: https://foo.bar/sitemap\nUser-agent: *\nDisallow: /\n	FooBot	/	disallow	
+ID_LineSyntax_Groups_OtherRules-2	User-agent: BarBot\nSitemap: https://foo.bar/sitemap\nUser-agent: *\nDisallow: /\n	BarBot	/	disallow	
+ID_LineSyntax_Groups_OtherRules-3	User-agent: FooBot\nInvalid-Unknown-Line: unknown\nUser-agent: *\nDisallow: /\n	FooBot	/	disallow	
+ID_LineSyntax_Groups_OtherRules-4	User-agent: FooBot\nInvalid-Unknown-Line: unknown\nUser-agent: *\nDisallow: /\n	BarBot	/	disallow	
+ID_REPLineNamesCaseInsensitive-1	USER-AGENT: FooBot\nALLOW: /x/\nDISALLOW: /\n	FooBot	/x/y	allow	
+ID_REPLineNamesCaseInsensitive-2	user-agent: FooBot\nallow: /x/\ndisallow: /\n	FooBot	/x/y	allow	
+ID_REPLineNamesCaseInsensitive-3	uSeR-aGeNt: FooBot\nAlLoW: /x/\ndIsAlLoW: /\n	FooBot	/x/y	allow	
+ID_REPLineNamesCaseInsensitive-4	USER-AGENT: FooBot\nALLOW: /x/\nDISALLOW: /\n	FooBot	/a/b	disallow	
+ID_REPLineNamesCaseInsensitive-5	user-agent: FooBot\nallow: /x/\ndisallow: /\n	FooBot	/a/b	disallow	
+ID_REPLineNamesCaseInsensitive-6	uSeR-aGeNt: FooBot\nAlLoW: /x/\ndIsAlLoW: /\n	FooBot	/a/b	disallow	
+ID_UserAgentValueCaseInsensitive-1	User-Agent: FOO BAR\nAllow: /x/\nDisallow: /\n	Foo	/x/y	allow	
+ID_UserAgentValueCaseInsensitive-2	User-Agent: foo bar\nAllow: /x/\nDisallow: /\n	Foo	/x/y	allow	
+ID_UserAgentValueCaseInsensitive-3	User-Agent: FoO bAr\nAllow: /x/\nDisallow: /\n	Foo	/x/y	allow	
+ID_UserAgentValueCaseInsensitive-4	User-Agent: FOO BAR\nAllow: /x/\nDisallow: /\n	Foo	/a/b	disallow	
+ID_UserAgentValueCaseInsensitive-5	User-Agent: foo bar\nAllow: /x/\nDisallow: /\n	Foo	/a/b	disallow	
+ID_UserAgentValueCaseInsensitive-6	User-Agent: FoO bAr\nAllow: /x/\nDisallow: /\n	Foo	/a/b	disallow	
+ID_UserAgentValueCaseInsensitive-7	User-Agent: FOO BAR\nAllow: /x/\nDisallow: /\n	foo	/x/y	allow	
+ID_UserAgentValueCaseInsensitive-8	User-Agent: foo bar\nAllow: /x/\nDisallow: /\n	foo	/x/y	allow	
+ID_UserAgentValueCaseInsensitive-9	User-Agent: FoO bAr\nAllow: /x/\nDisallow: /\n	foo	/x/y	allow	
+ID_UserAgentValueCaseInsensitive-10	User-Agent: FOO BAR\nAllow: /x/\nDisallow: /\n	foo	/a/b	disallow	
+ID_UserAgentValueCaseInsensitive-11	User-Agent: foo bar\nAllow: /x/\nDisallow: /\n	foo	/a/b	disallow	
+ID_UserAgentValueCaseInsensitive-12	User-Agent: FoO bAr\nAllow: /x/\nDisallow: /\n	foo	/a/b	disallow	
+GoogleOnly_AcceptUserAgentUpToFirstSpace-1	User-Agent: *\nDisallow: /\nUser-Agent: Foo Bar\nAllow: /x/\nDisallow: /\n	Foo	/x/y	allow	
+GoogleOnly_AcceptUserAgentUpToFirstSpace-2	User-Agent: *\nDisallow: /\nUser-Agent: Foo Bar\nAllow: /x/\nDisallow: /\n	Foo Bar	/x/y	disallow	
+ID_GlobalGroups_Secondary-1		FooBot	/x/y	allow	
+ID_GlobalGroups_Secondary-2	user-agent: *\nallow: /\nuser-agent: FooBot\ndisallow: /\n	FooBot	/x/y	disallow	
+ID_GlobalGroups_Secondary-3	user-agent: *\nallow: /\nuser-agent: FooBot\ndisallow: /\n	BarBot	/x/y	allow	
+ID_GlobalGroups_Secondary-4	user-agent: FooBot\nallow: /\nuser-agent: BarBot\ndisallow: /\nuser-agent: BazBot\ndisallow: /\n	QuxBot	/x/y	allow	
+ID_AllowDisallow_Value_CaseSensitive-1	user-agent: FooBot\ndisallow: /x/\n	FooBot	/x/y	disallow	
+ID_AllowDisallow_Value_CaseSensitive-2	user-agent: FooBot\ndisallow: /X/\n	FooBot	/x/y	allow	
+ID_LongestMatch-1	user-agent: FooBot\ndisallow: /x/page.html\nallow: /x/\n	FooBot	/x/page.html	disallow	
+ID_LongestMatch-2	user-agent: FooBot\nallow: /x/page.html\ndisallow: /x/\n	FooBot	/x/page.html	allow	
+ID_LongestMatch-3	user-agent: FooBot\nallow: /x/page.html\ndisallow: /x/\n	FooBot	/x/	disallow	
+ID_LongestMatch-4	user-agent: FooBot\ndisallow: \nallow: \n	FooBot	/x/page.html	allow	
+ID_LongestMatch-5	user-agent: FooBot\ndisallow: /\nallow: /\n	FooBot	/x/page.html	allow	
+ID_LongestMatch-6	user-agent: FooBot\ndisallow: /x\nallow: /x/\n	FooBot	/x	disallow	
+ID_LongestMatch-7	user-agent: FooBot\ndisallow: /x\nallow: /x/\n	FooBot	/x/	allow	
+ID_LongestMatch-8	user-agent: FooBot\ndisallow: /x/page.html\nallow: /x/page.html\n	FooBot	/x/page.html	allow	
+ID_LongestMatch-9	user-agent: FooBot\nallow: /page\ndisallow: /*.html\n	FooBot	/page.html	disallow	
+ID_LongestMatch-10	user-agent: FooBot\nallow: /page\ndisallow: /*.html\n	FooBot	/page	allow	
+ID_LongestMatch-11	user-agent: FooBot\nallow: /x/page.\ndisallow: /*.html\n	FooBot	/x/page.html	allow	
+ID_LongestMatch-12	user-agent: FooBot\nallow: /x/page.\ndisallow: /*.html\n	FooBot	/x/y.html	disallow	
+ID_LongestMatch-13	User-agent: *\nDisallow: /x/\nUser-agent: FooBot\nDisallow: /y/\n	FooBot	/x/page	allow	
+ID_LongestMatch-14	User-agent: *\nDisallow: /x/\nUser-agent: FooBot\nDisallow: /y/\n	FooBot	/y/page	disallow	
+ID_Encoding-1	User-agent: FooBot\nDisallow: /\nAllow: /foo/bar?qux=taz&baz=http://foo.bar?tar&par\n	FooBot	/foo/bar?qux=taz&baz=http://foo.bar?tar&par	allow	
+ID_Encoding-2	User-agent: FooBot\nDisallow: /\nAllow: /foo/bar/ツ\n	FooBot	/foo/bar/%E3%83%84	allow	
+ID_Encoding-3	User-agent: FooBot\nDisallow: /\nAllow: /foo/bar/ツ\n	FooBot	/foo/bar/ツ	disallow	choice: RFC 9309 compares percent-encoding normalised; Google leaves encoding the URL to the caller
+ID_Encoding-4	User-agent: FooBot\nDisallow: /\nAllow: /foo/bar/%E3%83%84\n	FooBot	/foo/bar/%E3%83%84	allow	
+ID_Encoding-5	User-agent: FooBot\nDisallow: /\nAllow: /foo/bar/%E3%83%84\n	FooBot	/foo/bar/ツ	disallow	choice: RFC 9309 compares percent-encoding normalised; Google leaves encoding the URL to the caller
+ID_Encoding-6	User-agent: FooBot\nDisallow: /\nAllow: /foo/bar/%62%61%7A\n	FooBot	/foo/bar/baz	disallow	choice: RFC 9309 compares percent-encoding normalised; Google does not decode the pattern
+ID_Encoding-7	User-agent: FooBot\nDisallow: /\nAllow: /foo/bar/%62%61%7A\n	FooBot	/foo/bar/%62%61%7A	allow	
+ID_SpecialCharacters-1	User-agent: FooBot\nDisallow: /foo/bar/quz\nAllow: /foo/*/qux\n	FooBot	/foo/bar/quz	disallow	
+ID_SpecialCharacters-2	User-agent: FooBot\nDisallow: /foo/bar/quz\nAllow: /foo/*/qux\n	FooBot	/foo/quz	allow	
+ID_SpecialCharacters-3	User-agent: FooBot\nDisallow: /foo/bar/quz\nAllow: /foo/*/qux\n	FooBot	/foo//quz	allow	
+ID_SpecialCharacters-4	User-agent: FooBot\nDisallow: /foo/bar/quz\nAllow: /foo/*/qux\n	FooBot	/foo/bax/quz	allow	
+ID_SpecialCharacters-5	User-agent: FooBot\nDisallow: /foo/bar$\nAllow: /foo/bar/qux\n	FooBot	/foo/bar	disallow	
+ID_SpecialCharacters-6	User-agent: FooBot\nDisallow: /foo/bar$\nAllow: /foo/bar/qux\n	FooBot	/foo/bar/qux	allow	
+ID_SpecialCharacters-7	User-agent: FooBot\nDisallow: /foo/bar$\nAllow: /foo/bar/qux\n	FooBot	/foo/bar/	allow	
+ID_SpecialCharacters-8	User-agent: FooBot\nDisallow: /foo/bar$\nAllow: /foo/bar/qux\n	FooBot	/foo/bar/baz	allow	
+ID_SpecialCharacters-9	User-agent: FooBot\n# Disallow: /\nDisallow: /foo/quz#qux\nAllow: /\n	FooBot	/foo/bar	allow	
+ID_SpecialCharacters-10	User-agent: FooBot\n# Disallow: /\nDisallow: /foo/quz#qux\nAllow: /\n	FooBot	/foo/quz	disallow	
+GoogleOnly_IndexHTMLisDirectory-1	User-Agent: *\nAllow: /allowed-slash/index.html\nDisallow: /\n	foobot	/allowed-slash/	allow	choice: Google alone reads index.html as its directory
+GoogleOnly_IndexHTMLisDirectory-2	User-Agent: *\nAllow: /allowed-slash/index.html\nDisallow: /\n	foobot	/allowed-slash/index.htm	disallow	
+GoogleOnly_IndexHTMLisDirectory-3	User-Agent: *\nAllow: /allowed-slash/index.html\nDisallow: /\n	foobot	/allowed-slash/index.html	allow	
+GoogleOnly_IndexHTMLisDirectory-4	User-Agent: *\nAllow: /allowed-slash/index.html\nDisallow: /\n	foobot	/anyother-url	disallow	
+GoogleOnly_DocumentationChecks-1	user-agent: FooBot\ndisallow: /\nallow: /fish\n	FooBot	/bar	disallow	
+GoogleOnly_DocumentationChecks-2	user-agent: FooBot\ndisallow: /\nallow: /fish\n	FooBot	/fish	allow	
+GoogleOnly_DocumentationChecks-3	user-agent: FooBot\ndisallow: /\nallow: /fish\n	FooBot	/fish.html	allow	
+GoogleOnly_DocumentationChecks-4	user-agent: FooBot\ndisallow: /\nallow: /fish\n	FooBot	/fish/salmon.html	allow	
+GoogleOnly_DocumentationChecks-5	user-agent: FooBot\ndisallow: /\nallow: /fish\n	FooBot	/fishheads	allow	
+GoogleOnly_DocumentationChecks-6	user-agent: FooBot\ndisallow: /\nallow: /fish\n	FooBot	/fishheads/yummy.html	allow	
+GoogleOnly_DocumentationChecks-7	user-agent: FooBot\ndisallow: /\nallow: /fish\n	FooBot	/fish.html?id=anything	allow	
+GoogleOnly_DocumentationChecks-8	user-agent: FooBot\ndisallow: /\nallow: /fish\n	FooBot	/Fish.asp	disallow	
+GoogleOnly_DocumentationChecks-9	user-agent: FooBot\ndisallow: /\nallow: /fish\n	FooBot	/catfish	disallow	
+GoogleOnly_DocumentationChecks-10	user-agent: FooBot\ndisallow: /\nallow: /fish\n	FooBot	/?id=fish	disallow	
+GoogleOnly_DocumentationChecks-11	user-agent: FooBot\ndisallow: /\nallow: /fish*\n	FooBot	/bar	disallow	
+GoogleOnly_DocumentationChecks-12	user-agent: FooBot\ndisallow: /\nallow: /fish*\n	FooBot	/fish	allow	
+GoogleOnly_DocumentationChecks-13	user-agent: FooBot\ndisallow: /\nallow: /fish*\n	FooBot	/fish.html	allow	
+GoogleOnly_DocumentationChecks-14	user-agent: FooBot\ndisallow: /\nallow: /fish*\n	FooBot	/fish/salmon.html	allow	
+GoogleOnly_DocumentationChecks-15	user-agent: FooBot\ndisallow: /\nallow: /fish*\n	FooBot	/fishheads	allow	
+GoogleOnly_DocumentationChecks-16	user-agent: FooBot\ndisallow: /\nallow: /fish*\n	FooBot	/fishheads/yummy.html	allow	
+GoogleOnly_DocumentationChecks-17	user-agent: FooBot\ndisallow: /\nallow: /fish*\n	FooBot	/fish.html?id=anything	allow	
+GoogleOnly_DocumentationChecks-18	user-agent: FooBot\ndisallow: /\nallow: /fish*\n	FooBot	/Fish.bar	disallow	
+GoogleOnly_DocumentationChecks-19	user-agent: FooBot\ndisallow: /\nallow: /fish*\n	FooBot	/catfish	disallow	
+GoogleOnly_DocumentationChecks-20	user-agent: FooBot\ndisallow: /\nallow: /fish*\n	FooBot	/?id=fish	disallow	
+GoogleOnly_DocumentationChecks-21	user-agent: FooBot\ndisallow: /\nallow: /fish/\n	FooBot	/bar	disallow	
+GoogleOnly_DocumentationChecks-22	user-agent: FooBot\ndisallow: /\nallow: /fish/\n	FooBot	/fish/	allow	
+GoogleOnly_DocumentationChecks-23	user-agent: FooBot\ndisallow: /\nallow: /fish/\n	FooBot	/fish/salmon	allow	
+GoogleOnly_DocumentationChecks-24	user-agent: FooBot\ndisallow: /\nallow: /fish/\n	FooBot	/fish/?salmon	allow	
+GoogleOnly_DocumentationChecks-25	user-agent: FooBot\ndisallow: /\nallow: /fish/\n	FooBot	/fish/salmon.html	allow	
+GoogleOnly_DocumentationChecks-26	user-agent: FooBot\ndisallow: /\nallow: /fish/\n	FooBot	/fish/?id=anything	allow	
+GoogleOnly_DocumentationChecks-27	user-agent: FooBot\ndisallow: /\nallow: /fish/\n	FooBot	/fish	disallow	
+GoogleOnly_DocumentationChecks-28	user-agent: FooBot\ndisallow: /\nallow: /fish/\n	FooBot	/fish.html	disallow	
+GoogleOnly_DocumentationChecks-29	user-agent: FooBot\ndisallow: /\nallow: /fish/\n	FooBot	/Fish/Salmon.html	disallow	
+GoogleOnly_DocumentationChecks-30	user-agent: FooBot\ndisallow: /\nallow: /*.php\n	FooBot	/bar	disallow	
+GoogleOnly_DocumentationChecks-31	user-agent: FooBot\ndisallow: /\nallow: /*.php\n	FooBot	/filename.php	allow	
+GoogleOnly_DocumentationChecks-32	user-agent: FooBot\ndisallow: /\nallow: /*.php\n	FooBot	/folder/filename.php	allow	
+GoogleOnly_DocumentationChecks-33	user-agent: FooBot\ndisallow: /\nallow: /*.php\n	FooBot	/folder/filename.php?parameters	allow	
+GoogleOnly_DocumentationChecks-34	user-agent: FooBot\ndisallow: /\nallow: /*.php\n	FooBot	//folder/any.php.file.html	allow	
+GoogleOnly_DocumentationChecks-35	user-agent: FooBot\ndisallow: /\nallow: /*.php\n	FooBot	/filename.php/	allow	
+GoogleOnly_DocumentationChecks-36	user-agent: FooBot\ndisallow: /\nallow: /*.php\n	FooBot	/index?f=filename.php/	allow	
+GoogleOnly_DocumentationChecks-37	user-agent: FooBot\ndisallow: /\nallow: /*.php\n	FooBot	/php/	disallow	
+GoogleOnly_DocumentationChecks-38	user-agent: FooBot\ndisallow: /\nallow: /*.php\n	FooBot	/index?php	disallow	
+GoogleOnly_DocumentationChecks-39	user-agent: FooBot\ndisallow: /\nallow: /*.php\n	FooBot	/windows.PHP	disallow	
+GoogleOnly_DocumentationChecks-40	user-agent: FooBot\ndisallow: /\nallow: /*.php$\n	FooBot	/bar	disallow	
+GoogleOnly_DocumentationChecks-41	user-agent: FooBot\ndisallow: /\nallow: /*.php$\n	FooBot	/filename.php	allow	
+GoogleOnly_DocumentationChecks-42	user-agent: FooBot\ndisallow: /\nallow: /*.php$\n	FooBot	/folder/filename.php	allow	
+GoogleOnly_DocumentationChecks-43	user-agent: FooBot\ndisallow: /\nallow: /*.php$\n	FooBot	/filename.php?parameters	disallow	
+GoogleOnly_DocumentationChecks-44	user-agent: FooBot\ndisallow: /\nallow: /*.php$\n	FooBot	/filename.php/	disallow	
+GoogleOnly_DocumentationChecks-45	user-agent: FooBot\ndisallow: /\nallow: /*.php$\n	FooBot	/filename.php5	disallow	
+GoogleOnly_DocumentationChecks-46	user-agent: FooBot\ndisallow: /\nallow: /*.php$\n	FooBot	/php/	disallow	
+GoogleOnly_DocumentationChecks-47	user-agent: FooBot\ndisallow: /\nallow: /*.php$\n	FooBot	/filename?php	disallow	
+GoogleOnly_DocumentationChecks-48	user-agent: FooBot\ndisallow: /\nallow: /*.php$\n	FooBot	/aaaphpaaa	disallow	
+GoogleOnly_DocumentationChecks-49	user-agent: FooBot\ndisallow: /\nallow: /*.php$\n	FooBot	//windows.PHP	disallow	
+GoogleOnly_DocumentationChecks-50	user-agent: FooBot\ndisallow: /\nallow: /fish*.php\n	FooBot	/bar	disallow	
+GoogleOnly_DocumentationChecks-51	user-agent: FooBot\ndisallow: /\nallow: /fish*.php\n	FooBot	/fish.php	allow	
+GoogleOnly_DocumentationChecks-52	user-agent: FooBot\ndisallow: /\nallow: /fish*.php\n	FooBot	/fishheads/catfish.php?parameters	allow	
+GoogleOnly_DocumentationChecks-53	user-agent: FooBot\ndisallow: /\nallow: /fish*.php\n	FooBot	/Fish.PHP	disallow	
+GoogleOnly_DocumentationChecks-54	user-agent: FooBot\nallow: /p\ndisallow: /\n	FooBot	/page	allow	
+GoogleOnly_DocumentationChecks-55	user-agent: FooBot\nallow: /folder\ndisallow: /folder\n	FooBot	/folder/page	allow	
+GoogleOnly_DocumentationChecks-56	user-agent: FooBot\nallow: /page\ndisallow: /*.htm\n	FooBot	/page.htm	disallow	
+GoogleOnly_DocumentationChecks-57	user-agent: FooBot\nallow: /$\ndisallow: /\n	FooBot	/	allow	
+GoogleOnly_DocumentationChecks-58	user-agent: FooBot\nallow: /$\ndisallow: /\n	FooBot	/page.html	disallow	

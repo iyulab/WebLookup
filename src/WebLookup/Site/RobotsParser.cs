@@ -45,6 +45,11 @@ internal static class RobotsParser
 
             if (directive.Equals("User-agent", StringComparison.OrdinalIgnoreCase))
             {
+                // A product token holds no white space (RFC 9309 section 2.2.1): "Foo Bar" names Foo, as Google reads it.
+                var end = value.AsSpan().IndexOfAny(' ', '\t');
+                if (end >= 0)
+                    value = value[..end];
+
                 if (!previousWasUserAgent)
                     currentUserAgents = [];
                 currentUserAgents.Add(value);

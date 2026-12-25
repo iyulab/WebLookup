@@ -1,3 +1,4 @@
+#pragma warning disable CS0618 // The Google provider is obsolete and still supported until the API ends.
 using System.Net;
 
 namespace WebLookup.Tests.Providers;
@@ -230,5 +231,41 @@ public class GoogleSearchProviderTests
 
         Assert.Single(results);
         Assert.Equal("Surviving Result", results[0].Title);
+    }
+
+    private static GoogleSearchProvider Failing(int engines)
+    {
+        var handler = new MockHttpHandler(_ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.Forbidden)));
+        return new GoogleSearchProvider(
+            new GoogleSearchOptions
+            {
+                Engines = [.. Enumerable.Range(1, engines).Select(i => new GoogleSearchEngine { ApiKey = $"key{i}", Cx = $"cx{i}" })]
+            },
+            new HttpClient(handler));
+    }
+
+    // No engine answering is a failed search, not a search with no hits.
+    [Fact]
+    public async Task SearchAsync_TheOnlyEngineFails_ThrowsItsError()
+    {
+        var ex = await Assert.ThrowsAsync<HttpRequestException>(
+            () => Failing(1).SearchAsync("test", cancellationToken: TestContext.Current.CancellationToken));
+
+        Assert.Equal(HttpStatusCode.Forbidden, ex.StatusCode);
+    }
+
+    [Fact]
+    public async Task SearchAsync_EveryEngineFails_ThrowsAnAggregateOfAll()
+    {
+        var ex = await Assert.ThrowsAsync<AggregateException>(
+            () => Failing(2).SearchAsync("test", cancellationToken: TestContext.Current.CancellationToken));
+
+        Assert.Equal(2, ex.InnerExceptions.Count);
+    }
+
+    [Fact]
+    public async Task SearchAsync_NoEngine_IsEmpty()
+    {
+        Assert.Empty(await Failing(0).SearchAsync("test", cancellationToken: TestContext.Current.CancellationToken));
     }
 }

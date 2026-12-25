@@ -40,10 +40,11 @@ public class TavilySearchOptions
 /// <summary>
 /// Options for <see cref="GoogleSearchProvider"/>.
 /// </summary>
+[Obsolete(GoogleSearchShutdown.Message)]
 public class GoogleSearchOptions
 {
     /// <summary>
-    /// The Custom Search engines to query; they are searched in parallel and their results merged. An engine that fails is skipped.
+    /// The Custom Search engines to query; they are searched in parallel and their results merged. An engine that fails is skipped while another answers.
     /// </summary>
     public IReadOnlyList<GoogleSearchEngine> Engines { get; set; } = [];
 }
@@ -51,6 +52,7 @@ public class GoogleSearchOptions
 /// <summary>
 /// One Google Custom Search engine.
 /// </summary>
+[Obsolete(GoogleSearchShutdown.Message)]
 public class GoogleSearchEngine
 {
     /// <summary>

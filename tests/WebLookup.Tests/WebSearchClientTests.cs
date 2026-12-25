@@ -216,4 +216,27 @@ public class WebSearchClientTests
         Assert.Single(results);
     }
 
+    private static FakeProvider Ranked(string name, params string[] urls) =>
+        new(name, [.. urls.Select(u => new SearchResult { Url = "https://example.com/" + u, Title = u, Provider = name })]);
+
+    private static async Task<string[]> Order(params ISearchProvider[] providers) =>
+        [.. (await new WebSearchClient(providers).SearchAsync("test", TestContext.Current.CancellationToken)).Select(r => r.Title)];
+
+    [Fact]
+    public async Task SearchAsync_MergesByRank_SoTheFirstResultsHoldEveryProvidersBest()
+    {
+        Assert.Equal(["a1", "b1", "a2", "b2", "a3"], await Order(Ranked("A", "a1", "a2", "a3"), Ranked("B", "b1", "b2")));
+    }
+
+    [Fact]
+    public async Task SearchAsync_AnAddressSeveralProvidersReturn_ComesFirst()
+    {
+        Assert.Equal(["both", "a1", "b1"], await Order(Ranked("A", "a1", "both"), Ranked("B", "b1", "both")));
+    }
+
+    [Fact]
+    public async Task SearchAsync_AnAddressOneProviderRepeats_CountsOnce()
+    {
+        Assert.Equal(["a1", "b1", "a2"], await Order(Ranked("A", "a1", "a2", "a2"), Ranked("B", "b1")));
+    }
 }

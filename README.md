@@ -20,8 +20,8 @@ A lightweight .NET library for fast URL discovery across multiple search provide
 
 | Feature | Entry point | How to turn it on |
 |---|---|---|
-| Multi-provider search — DuckDuckGo (no API key), Google, Mojeek, SearchApi, Tavily | `DuckDuckGoSearchProvider`, `GoogleSearchProvider`, `MojeekSearchProvider`, `SearchApiProvider`, `TavilySearchProvider` (all `ISearchProvider.SearchAsync`) | Construct a provider with its options (API key where needed); or `AddDuckDuckGo()` / `AddGoogle(...)` / `AddMojeek(...)` / `AddSearchApi(...)` / `AddTavily(...)` inside `AddWebLookup` |
-| Parallel search + URL deduplication | `WebSearchClient.SearchAsync` | `new WebSearchClient(providers...)`, or inject it after `AddWebLookup`; `WebSearchOptions.MaxResultsPerProvider` (10) per client or per call |
+| Multi-provider search — DuckDuckGo (no API key), Mojeek, SearchApi, Tavily; Google until January 1, 2027 (see [Providers](#providers)) | `DuckDuckGoSearchProvider`, `GoogleSearchProvider`, `MojeekSearchProvider`, `SearchApiProvider`, `TavilySearchProvider` (all `ISearchProvider.SearchAsync`) | Construct a provider with its options (API key where needed); or `AddDuckDuckGo()` / `AddGoogle(...)` / `AddMojeek(...)` / `AddSearchApi(...)` / `AddTavily(...)` inside `AddWebLookup` |
+| Parallel search, merged by rank with duplicate URLs removed | `WebSearchClient.SearchAsync` | `new WebSearchClient(providers...)`, or inject it after `AddWebLookup`; `WebSearchOptions.MaxResultsPerProvider` (10) per client or per call |
 | Fallback — a failing provider contributes no results, the others are still returned (the failure is not reported; if all fail the call throws) | `WebSearchClient` | Always on in `WebSearchClient` while at least one provider answers; a provider called directly throws |
 | Rate limit handling — retries HTTP 429 with exponential backoff, honours `Retry-After` | Built into each provider's own `HttpClient` | On when the provider creates its own `HttpClient`; off when you pass yours |
 | robots.txt (RFC 9309) | `SiteExplorer.GetRobotsAsync` → `RobotsInfo` (`Rules`, `UserAgents`, `Sitemaps`, `CrawlDelay`, `IsAllowed(path, userAgent)`) | `new SiteExplorer()`, or inject it after `AddWebLookup` |
@@ -56,7 +56,6 @@ var results = await provider.SearchAsync("dotnet web search", count: 5);
 ```csharp
 using var client = new WebSearchClient(
     new DuckDuckGoSearchProvider(),  // No API key needed
-    new GoogleSearchProvider(new() { Engines = [new() { ApiKey = "...", Cx = "..." }] }),
     new MojeekSearchProvider(new() { ApiKey = "..." }),
     new SearchApiProvider(new() { ApiKey = "..." }),
     new TavilySearchProvider(new() { ApiKey = "..." })
@@ -92,7 +91,7 @@ search is not mistaken for a search with no hits. Disposing the client disposes 
   https://github.com/apache/lucenenet
   Apache Lucene.Net is a high performance search library for .NET...
 
-[Google] WebLookup - NuGet Gallery
+[Tavily] WebLookup - NuGet Gallery
   https://www.nuget.org/packages/WebLookup
   A lightweight .NET library for fast URL discovery...
 
@@ -110,25 +109,16 @@ Each `SearchResult` contains:
 | `Description` | `string?` | Snippet or summary (may be null) |
 | `Provider` | `string?` | Source provider name (`"DuckDuckGo"`, `"Google"`, `"Mojeek"`, `"SearchApi"`, `"Tavily"`) |
 
-`WebSearchClient` **deduplicates by URL**: two URLs are the same when they differ only in letter case (anywhere in the
+`WebSearchClient` **merges the providers by rank**: each provider gives a result `1 / (60 + its place)`, a URL several
+providers return adds them up, and the highest sum comes first (reciprocal rank fusion; equal sums keep the order of the
+providers). Keeping the first few results therefore keeps every provider's best ones.
+
+It also **deduplicates by URL**: two URLs are the same when they differ only in letter case (anywhere in the
 URL, path and query included), a `#fragment`, a default port or a trailing slash. When several providers return the same
 URL, the result from the provider passed **first** to the constructor is kept — the order of the providers, not the order
 in which they answer. The kept result's `Url` is not rewritten.
 
 ### Use a single provider
-
-```csharp
-// Google Custom Search
-var google = new GoogleSearchProvider(new()
-{
-    Engines = [new() { ApiKey = "YOUR_API_KEY", Cx = "YOUR_CX" }]
-});
-
-var results = await google.SearchAsync("query", count: 5);
-```
-
-Google returns at most 10 results per engine (`count` above 10 is capped). With several `Engines`, all of them are queried
-in parallel and their results merged; an engine that fails is skipped.
 
 ```csharp
 // Tavily
@@ -138,8 +128,7 @@ var results = await tavily.SearchAsync("query", count: 5);
 ```
 
 A single provider called directly **does** throw on failure (`HttpRequestException` for a rejected key or an HTTP error);
-only `WebSearchClient` turns one provider's failure into an empty contribution (and throws when none answers). The
-exception is `GoogleSearchProvider`, which skips a failing engine and so returns an empty list when its only engine fails.
+only `WebSearchClient` turns one provider's failure into an empty contribution (and throws when none answers).
 `DuckDuckGoSearchProvider` needs no key but is a scraped page: when DuckDuckGo takes a client for a bot and answers with its
 challenge page (HTTP 202), the search throws `HttpRequestException` instead of returning an empty list; heavy or repeated
 use can trigger it.
@@ -208,7 +197,9 @@ bool allowed = robots.IsAllowed("/admin/page", userAgent: "MyBot");
 ```
 
 `IsAllowed` follows RFC 9309: the rules of the group naming your user agent apply (the `*` group only when no group
-names it), the longest matching path wins, and `Allow` wins a tie; `*` and `$` in paths are supported. The user agent is
+names it), the longest matching path wins, and `Allow` wins a tie; `*` and `$` in paths are supported. The parser is tested against Google's own published robots.txt
+tests: 135 of the 140 checks taken from them agree, and the five that differ are recorded with the reason (percent-encoding is compared as
+the RFC says, and two readings only Google has). The user agent is
 compared with the group's name as a whole token, ignoring case — pass `"MyBot"`, not `"MyBot/1.0"`. A path is the URL's path
 (and query), which starts with `/`: `private` is read as `/private`. A `null` path or user agent throws `ArgumentNullException`.
 
@@ -217,10 +208,16 @@ compared with the group's name as a whole token, ignoring case — pass `"MyBot"
 | Provider | Class | Auth | API Docs |
 |---|---|---|---|
 | DuckDuckGo | `DuckDuckGoSearchProvider` | None | [HTML version](https://html.duckduckgo.com/html/) |
-| Google | `GoogleSearchProvider` | API Key + CX | [Custom Search JSON API](https://developers.google.com/custom-search/v1/overview) |
+| Google (ends January 1, 2027) | `GoogleSearchProvider` | API Key + CX | [Custom Search JSON API](https://developers.google.com/custom-search/v1/overview) |
 | Mojeek | `MojeekSearchProvider` | API Key | [Mojeek Search API](https://www.mojeek.com/services/search/web-search-api/) |
 | SearchApi | `SearchApiProvider` | API Key (Bearer) | [SearchApi](https://www.searchapi.io/) |
 | Tavily | `TavilySearchProvider` | API Key | [Tavily](https://tavily.com/) |
+
+**The Google provider is obsolete.** Google closed the Custom Search JSON API to new customers, and existing customers have
+until January 1, 2027 to move to another service. `GoogleSearchProvider`, its options and `AddGoogle` still work and give a
+compiler warning (CS0618); the first release after that date removes them. Use one of the other providers. Until then: at
+most 10 results per engine (`count` above 10 is capped), several `Engines` are queried in parallel and merged, an engine
+that fails is skipped while another answers, and when every engine fails the search throws.
 
 Every provider also has a constructor that takes your own `HttpClient` (for example one from `IHttpClientFactory`):
 
@@ -267,10 +264,6 @@ using WebLookup;
 services.AddWebLookup(options =>
 {
     options.AddDuckDuckGo();              // No API key needed; or AddDuckDuckGo("us-en") for a region
-    options.AddGoogle(g =>
-    {
-        g.AddEngine("YOUR_GOOGLE_API_KEY", "YOUR_CX");  // AddEngine again to query several engines
-    });
     options.AddMojeek("YOUR_MOJEEK_API_KEY");
     options.AddSearchApi("YOUR_SEARCHAPI_API_KEY");     // engine "google"; or AddSearchApi(key, "bing")
     options.AddTavily("YOUR_TAVILY_API_KEY");
@@ -282,8 +275,7 @@ public class MyService(WebSearchClient search, SiteExplorer explorer) { }
 
 `AddWebLookup` registers two singletons: `WebSearchClient` (with every provider added above, in that order) and
 `SiteExplorer`. The providers themselves are not registered as `ISearchProvider`; each `Add…` call adds one provider, so
-calling `AddDuckDuckGo()` twice queries DuckDuckGo twice. The API key arguments must be non-empty, and `AddGoogle` needs at
-least one `AddEngine`; otherwise the call throws.
+calling `AddDuckDuckGo()` twice queries DuckDuckGo twice. The API key arguments must be non-empty; otherwise the call throws.
 
 ## Agent Tool (`WebLookup.Tools`)
 

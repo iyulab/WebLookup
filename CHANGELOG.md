@@ -4,6 +4,18 @@ All notable changes to this project are documented in this file. Versions follow
 [Semantic Versioning](https://semver.org/); while the major version is 0, a minor release may contain
 breaking changes, and each one is marked **Breaking** with a migration note.
 
+## [Unreleased]
+
+### Changed
+- **Breaking by observation: `WebSearchClient` orders the merged results by rank instead of listing one provider after the other.** Reciprocal rank fusion: each provider gives a result `1 / (60 + its place)`, a URL several providers return adds them up, and equal sums keep the order of the providers. A caller that keeps the first few results - the `web_search` tool does - used to see only the first provider's. Which provider's copy of a duplicate URL is kept has not changed. Migration: none, unless you relied on results being grouped by provider; group by `SearchResult.Provider`.
+- **Breaking: `GoogleSearchProvider` throws when every engine fails.** A rejected key or an exhausted quota came back as an empty list, the same as a query with no hits. With one engine its own exception is thrown (`HttpRequestException`), with several an `AggregateException`; an engine that fails while another answers is still skipped. Migration: catch the failure where you call the provider directly; `WebSearchClient` already handles a failing provider.
+
+### Deprecated
+- **The Google provider is obsolete: Google ends the Custom Search JSON API on January 1, 2027.** `GoogleSearchProvider`, `GoogleSearchOptions`, `GoogleSearchEngine`, `GoogleSearchBuilder` and `AddGoogle` still work and give the compiler warning CS0618; the first release after that date removes them. Google accepts no new customers for the API. Migration: use another provider (DuckDuckGo, Mojeek, SearchApi, Tavily).
+
+### Fixed
+- **A robots.txt `User-agent` line with more than one word names its first word.** `User-agent: Foo Bar` was read as an agent called "Foo Bar", so its rules never applied to `Foo`. A product token holds no white space (RFC 9309 section 2.2.1), and Google reads the line the same way. **Breaking** by observation: a path such a file disallows for `Foo` is now reported disallowed. Migration: none.
+
 ## [0.6.0] - 2026-12-17
 
 ### Added

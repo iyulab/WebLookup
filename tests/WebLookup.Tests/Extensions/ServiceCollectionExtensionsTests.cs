@@ -1,3 +1,4 @@
+#pragma warning disable CS0618 // The Google provider is obsolete and still supported until the API ends.
 using Microsoft.Extensions.DependencyInjection;
 
 namespace WebLookup.Tests.Extensions;

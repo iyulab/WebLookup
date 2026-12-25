@@ -7,6 +7,10 @@ namespace WebLookup;
 /// </summary>
 public sealed class WebSearchClient : IDisposable
 {
+    // The constant of reciprocal rank fusion: large enough that the first places of one provider do not outweigh
+    // an address several providers agree on.
+    private const double RankConstant = 60;
+
     private readonly ISearchProvider[] _providers;
 
     /// <summary>
@@ -28,7 +32,7 @@ public sealed class WebSearchClient : IDisposable
     /// </summary>
     /// <param name="query">The search text; must contain something other than white space.</param>
     /// <param name="cancellationToken">Cancels the search.</param>
-    /// <returns>The merged results (providers in the order given, duplicates by address removed).</returns>
+    /// <returns>The merged results (best first by the providers' ranks combined, duplicates by address removed).</returns>
     /// <exception cref="ArgumentException"><paramref name="query"/> is null, empty or white space.</exception>
     /// <exception cref="ArgumentOutOfRangeException">The options ask for fewer than 1 result per provider.</exception>
     /// <exception cref="AggregateException">Every provider failed (several providers); with one provider its own exception is thrown.</exception>
@@ -45,7 +49,7 @@ public sealed class WebSearchClient : IDisposable
     /// <param name="query">The search text; must contain something other than white space.</param>
     /// <param name="options">The options for this search; <see cref="Options"/> when null.</param>
     /// <param name="cancellationToken">Cancels the search.</param>
-    /// <returns>The merged results (providers in the order given, duplicates by address removed).</returns>
+    /// <returns>The merged results (best first by the providers' ranks combined, duplicates by address removed).</returns>
     /// <exception cref="ArgumentException"><paramref name="query"/> is null, empty or white space.</exception>
     /// <exception cref="ArgumentOutOfRangeException">The options ask for fewer than 1 result per provider.</exception>
     /// <exception cref="AggregateException">Every provider failed (several providers); with one provider its own exception is thrown.</exception>
@@ -77,22 +81,44 @@ public sealed class WebSearchClient : IDisposable
             throw new AggregateException("Every search provider failed.", errors);
         }
 
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var deduplicated = new List<SearchResult>();
+        return MergeByRank(outcomes.Select(o => o.Results));
+    }
 
-        foreach (var outcome in outcomes)
+    // Reciprocal rank fusion. Listing one provider after the other would leave the later ones out of any caller that keeps
+    // the first few results; the providers' own scores are not comparable, their ranks are.
+    private static List<SearchResult> MergeByRank(IEnumerable<IReadOnlyList<SearchResult>> lists)
+    {
+        var merged = new Dictionary<string, (SearchResult Result, double Score)>(StringComparer.OrdinalIgnoreCase);
+        var order = new List<string>();
+
+        foreach (var list in lists)
         {
-            foreach (var result in outcome.Results)
+            var inThisList = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var result in list)
             {
-                var normalized = NormalizeUrl(result.Url);
-                if (seen.Add(normalized))
+                var address = NormalizeUrl(result.Url);
+                if (!inThisList.Add(address))
+                    continue;
+
+                var score = 1 / (RankConstant + inThisList.Count);
+                if (merged.TryGetValue(address, out var known))
                 {
-                    deduplicated.Add(result);
+                    merged[address] = (known.Result, known.Score + score);
+                }
+                else
+                {
+                    merged[address] = (result, score);
+                    order.Add(address);
                 }
             }
         }
 
-        return deduplicated;
+        // A stable sort: equal scores keep the order of the providers.
+        return order
+            .Select(address => merged[address])
+            .OrderByDescending(entry => entry.Score)
+            .Select(entry => entry.Result)
+            .ToList();
     }
 
     private static async Task<(IReadOnlyList<SearchResult> Results, Exception? Error)> SafeSearchAsync(

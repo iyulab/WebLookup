@@ -99,6 +99,7 @@ public sealed class WebLookupBuilder
     /// <returns>This builder.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="configure"/> is null.</exception>
     /// <exception cref="InvalidOperationException">No engine was added.</exception>
+    [Obsolete(GoogleSearchShutdown.Message)]
     public WebLookupBuilder AddGoogle(Action<GoogleSearchBuilder> configure)
     {
         ArgumentNullException.ThrowIfNull(configure);
@@ -153,6 +154,7 @@ public sealed class WebLookupBuilder
 /// <summary>
 /// Collects the Google Custom Search engines of <see cref="WebLookupBuilder.AddGoogle"/>.
 /// </summary>
+[Obsolete(GoogleSearchShutdown.Message)]
 public sealed class GoogleSearchBuilder
 {
     private readonly List<GoogleSearchEngine> _engines = [];

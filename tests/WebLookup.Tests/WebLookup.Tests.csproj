@@ -34,6 +34,8 @@
   <ItemGroup>
     <!-- The robots.txt questions shared byte for byte with the other library that reads robots.txt. -->
     <None Update="Site\robots-corpus.tsv" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Google's published robots.txt tests, as rows. -->
+    <None Update="Site\google-robotstxt.tsv" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

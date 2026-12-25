@@ -1,10 +1,15 @@
+using System.Runtime.ExceptionServices;
 using System.Text.Json;
 
 namespace WebLookup;
 
 /// <summary>
-/// Searches Google Custom Search. Every configured engine is queried in parallel (at most 10 results each) and the results are merged without duplicates; an engine that fails contributes nothing.
+/// Searches Google Custom Search. Every configured engine is queried in parallel (at most 10 results each) and the results are merged without duplicates. An engine that fails leaves the others' results; when every engine fails the search throws.
 /// </summary>
+/// <remarks>
+/// Google closed the Custom Search JSON API to new customers, and existing customers have until January 1, 2027 to move to another service.
+/// </remarks>
+[Obsolete(GoogleSearchShutdown.Message)]
 public sealed class GoogleSearchProvider : SearchProviderBase
 {
     private readonly GoogleSearchOptions _options;
@@ -40,10 +45,11 @@ public sealed class GoogleSearchProvider : SearchProviderBase
     /// <param name="query">The search text; must contain something other than white space.</param>
     /// <param name="count">The most results to return, at least 1; a provider may return fewer.</param>
     /// <param name="cancellationToken">Cancels the search.</param>
-    /// <returns>The results, best first; empty when the provider answered with no hits.</returns>
+    /// <returns>The results, best first; empty when an engine answered and none has a hit, or no engine is configured.</returns>
     /// <exception cref="ArgumentException"><paramref name="query"/> is null, empty or white space.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="count"/> is less than 1.</exception>
-    /// <exception cref="HttpRequestException">The provider refused the request (an HTTP error status, a rejected key, or - for DuckDuckGo - its bot-challenge page).</exception>
+    /// <exception cref="HttpRequestException">The provider refused the request (an HTTP error status or a rejected key) and it is the only engine.</exception>
+    /// <exception cref="AggregateException">Every engine failed (several engines); with one engine its own exception is thrown.</exception>
     public override async Task<IReadOnlyList<SearchResult>> SearchAsync(
         string query,
         int count = 10,
@@ -57,12 +63,24 @@ public sealed class GoogleSearchProvider : SearchProviderBase
         var tasks = _options.Engines.Select(engine =>
             SearchEngineAsync(engine, encodedQuery, num, cancellationToken));
 
-        var engineResults = await Task.WhenAll(tasks);
+        var outcomes = await Task.WhenAll(tasks);
+
+        // No engine answering is a failed search, not a search with no hits.
+        if (outcomes.Length > 0 && outcomes.All(o => o.Error is not null))
+        {
+            var errors = outcomes.Select(o => o.Error!).ToArray();
+            if (errors.Length == 1)
+            {
+                ExceptionDispatchInfo.Capture(errors[0]).Throw();
+            }
+
+            throw new AggregateException("Every search engine failed.", errors);
+        }
 
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var results = new List<SearchResult>();
 
-        foreach (var batch in engineResults)
+        foreach (var (batch, _) in outcomes)
         {
             foreach (var result in batch)
             {
@@ -74,7 +92,7 @@ public sealed class GoogleSearchProvider : SearchProviderBase
         return results;
     }
 
-    private async Task<List<SearchResult>> SearchEngineAsync(
+    private async Task<(List<SearchResult> Results, Exception? Error)> SearchEngineAsync(
         GoogleSearchEngine engine,
         string encodedQuery,
         int num,
@@ -111,11 +129,11 @@ public sealed class GoogleSearchProvider : SearchProviderBase
                 }
             }
         }
-        catch (Exception) when (!cancellationToken.IsCancellationRequested)
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
         {
-            // Individual engine failure: skip and let other engines provide results
+            return ([], ex);
         }
 
-        return results;
+        return (results, null);
     }
 }
