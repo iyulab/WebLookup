@@ -1,4 +1,3 @@
-#pragma warning disable CS0618 // The Google provider is obsolete and still supported until the API ends.
 using Microsoft.Extensions.DependencyInjection;
 
 namespace WebLookup.Tests.Extensions;
@@ -98,68 +97,6 @@ public class ServiceCollectionExtensionsTests
         var client = provider.GetRequiredService<WebSearchClient>();
 
         Assert.NotNull(client);
-    }
-
-    [Fact]
-    public void AddGoogle_WithEngines_RegistersProvider()
-    {
-        var services = new ServiceCollection();
-
-        services.AddWebLookup(builder =>
-        {
-            builder.AddGoogle(google =>
-            {
-                google.AddEngine("api-key-1", "cx1");
-                google.AddEngine("api-key-2", "cx2");
-            });
-        });
-
-        using var provider = services.BuildServiceProvider();
-        var client = provider.GetRequiredService<WebSearchClient>();
-
-        Assert.NotNull(client);
-    }
-
-    [Fact]
-    public void AddGoogle_EmptyApiKey_Throws()
-    {
-        var services = new ServiceCollection();
-
-        Assert.Throws<ArgumentException>(() =>
-        {
-            services.AddWebLookup(builder =>
-            {
-                builder.AddGoogle(google => google.AddEngine("", "cx1"));
-            });
-        });
-    }
-
-    [Fact]
-    public void AddGoogle_EmptyCx_Throws()
-    {
-        var services = new ServiceCollection();
-
-        Assert.Throws<ArgumentException>(() =>
-        {
-            services.AddWebLookup(builder =>
-            {
-                builder.AddGoogle(google => google.AddEngine("key", ""));
-            });
-        });
-    }
-
-    [Fact]
-    public void AddGoogle_NoEngines_Throws()
-    {
-        var services = new ServiceCollection();
-
-        Assert.Throws<InvalidOperationException>(() =>
-        {
-            services.AddWebLookup(builder =>
-            {
-                builder.AddGoogle(_ => { });
-            });
-        });
     }
 
     [Fact]

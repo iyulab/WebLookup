@@ -20,7 +20,7 @@ A lightweight .NET library for fast URL discovery across multiple search provide
 
 | Feature | Entry point | How to turn it on |
 |---|---|---|
-| Multi-provider search — DuckDuckGo (no API key), Mojeek, SearchApi, Tavily; Google until January 1, 2027 (see [Providers](#providers)) | `DuckDuckGoSearchProvider`, `GoogleSearchProvider`, `MojeekSearchProvider`, `SearchApiProvider`, `TavilySearchProvider` (all `ISearchProvider.SearchAsync`) | Construct a provider with its options (API key where needed); or `AddDuckDuckGo()` / `AddGoogle(...)` / `AddMojeek(...)` / `AddSearchApi(...)` / `AddTavily(...)` inside `AddWebLookup` |
+| Multi-provider search — DuckDuckGo (no API key), Mojeek, SearchApi, Tavily (see [Providers](#providers)) | `DuckDuckGoSearchProvider`, `MojeekSearchProvider`, `SearchApiProvider`, `TavilySearchProvider` (all `ISearchProvider.SearchAsync`) | Construct a provider with its options (API key where needed); or `AddDuckDuckGo()` / `AddMojeek(...)` / `AddSearchApi(...)` / `AddTavily(...)` inside `AddWebLookup` |
 | Parallel search, merged by rank with duplicate URLs removed | `WebSearchClient.SearchAsync` | `new WebSearchClient(providers...)`, or inject it after `AddWebLookup`; `WebSearchOptions.MaxResultsPerProvider` (10) per client or per call |
 | Fallback — a failing provider contributes no results, the others are still returned (the failure is not reported; if all fail the call throws) | `WebSearchClient` | Always on in `WebSearchClient` while at least one provider answers; a provider called directly throws |
 | Rate limit handling — retries HTTP 429 with exponential backoff, honours `Retry-After` | Built into each provider's own `HttpClient` | On when the provider creates its own `HttpClient`; off when you pass yours |
@@ -107,7 +107,7 @@ Each `SearchResult` contains:
 | `Url` | `string` | The URL as the provider returned it |
 | `Title` | `string` | Page title |
 | `Description` | `string?` | Snippet or summary (may be null) |
-| `Provider` | `string?` | Source provider name (`"DuckDuckGo"`, `"Google"`, `"Mojeek"`, `"SearchApi"`, `"Tavily"`) |
+| `Provider` | `string?` | Source provider name (`"DuckDuckGo"`, `"Mojeek"`, `"SearchApi"`, `"Tavily"`) |
 
 `WebSearchClient` **merges the providers by rank**: each provider gives a result `1 / (60 + its place)`, a URL several
 providers return adds them up, and the highest sum comes first (reciprocal rank fusion; equal sums keep the order of the
@@ -203,21 +203,30 @@ the RFC says, and two readings only Google has). The user agent is
 compared with the group's name as a whole token, ignoring case — pass `"MyBot"`, not `"MyBot/1.0"`. A path is the URL's path
 (and query), which starts with `/`: `private` is read as `/private`. A `null` path or user agent throws `ArgumentNullException`.
 
+When the file cannot be read, everything is disallowed, as RFC 9309 asks. `Source` tells that apart from a site that disallows
+everything itself:
+
+```csharp
+var robots = await explorer.GetRobotsAsync(new Uri("https://example.com"));
+
+var why = robots.Source switch
+{
+    RobotsSource.File => "the site's robots.txt says so",
+    RobotsSource.NoFile => "the site has no robots.txt, so everything is allowed",
+    _ => $"robots.txt could not be read: {robots.StatusCode?.ToString() ?? robots.Failure?.Message}"
+};
+```
+
+`Failure` is the exception your own handler threw when it refused the address, so you can recognise it.
+
 ## Providers
 
 | Provider | Class | Auth | API Docs |
 |---|---|---|---|
 | DuckDuckGo | `DuckDuckGoSearchProvider` | None | [HTML version](https://html.duckduckgo.com/html/) |
-| Google (ends January 1, 2027) | `GoogleSearchProvider` | API Key + CX | [Custom Search JSON API](https://developers.google.com/custom-search/v1/overview) |
 | Mojeek | `MojeekSearchProvider` | API Key | [Mojeek Search API](https://www.mojeek.com/services/search/web-search-api/) |
 | SearchApi | `SearchApiProvider` | API Key (Bearer) | [SearchApi](https://www.searchapi.io/) |
 | Tavily | `TavilySearchProvider` | API Key | [Tavily](https://tavily.com/) |
-
-**The Google provider is obsolete.** Google closed the Custom Search JSON API to new customers, and existing customers have
-until January 1, 2027 to move to another service. `GoogleSearchProvider`, its options and `AddGoogle` still work and give a
-compiler warning (CS0618); the first release after that date removes them. Use one of the other providers. Until then: at
-most 10 results per engine (`count` above 10 is capped), several `Engines` are queried in parallel and merged, an engine
-that fails is skipped while another answers, and when every engine fails the search throws.
 
 Every provider also has a constructor that takes your own `HttpClient` (for example one from `IHttpClientFactory`):
 
@@ -364,6 +373,9 @@ public interface ISearchProvider
 ```csharp
 public record RobotsInfo
 {
+    public RobotsSource Source { get; init; }           // File, NoFile (4xx: all allowed), Unreachable (all disallowed)
+    public HttpStatusCode? StatusCode { get; init; }    // null when no answer came
+    public Exception? Failure { get; init; }            // connection failure, refusal or timeout
     public IReadOnlyList<RobotsRule> Rules { get; init; } = [];
     public IReadOnlyList<string> Sitemaps { get; init; } = [];
     public TimeSpan? CrawlDelay { get; init; }

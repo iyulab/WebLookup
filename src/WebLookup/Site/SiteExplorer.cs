@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text;
 using WebLookup.Site;
 
 namespace WebLookup;
@@ -70,7 +71,7 @@ public sealed class SiteExplorer : IDisposable
     /// </summary>
     /// <param name="baseUri">Any address on the site; the file is read from <c>/robots.txt</c> of its host.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
-    /// <returns>The parsed rules. A 4xx status (other than 429) means no robots.txt, so everything is allowed; a 5xx status, 429, a connection failure or a timeout means it is unreachable, so everything is disallowed.</returns>
+    /// <returns>The parsed rules. A 4xx status (other than 429) means no robots.txt, so everything is allowed; a 5xx status, 429, a connection failure or a timeout means it is unreachable, so everything is disallowed. <see cref="RobotsInfo.Source"/> says which of the three it was, and <see cref="RobotsInfo.StatusCode"/> and <see cref="RobotsInfo.Failure"/> say why.</returns>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
     public async Task<RobotsInfo> GetRobotsAsync(
         Uri baseUri,
@@ -88,23 +89,26 @@ public sealed class SiteExplorer : IDisposable
 
             if (response.IsSuccessStatusCode)
             {
-                var content = await response.Content.ReadAsStringAsync(cancellationToken);
-                return RobotsParser.Parse(content);
+                // RFC 9309 section 2.3: the file is UTF-8, whatever charset the server names. Decoding by that name would throw
+                // for one this process does not know.
+                await using var body = await response.Content.ReadAsStreamAsync(cancellationToken);
+                using var reader = new StreamReader(body, Encoding.UTF8);
+                return RobotsParser.Parse(await reader.ReadToEndAsync(cancellationToken)) with { StatusCode = response.StatusCode };
             }
 
             var status = (int)response.StatusCode;
             return status is >= 400 and < 500 && response.StatusCode != HttpStatusCode.TooManyRequests
-                ? RobotsParser.AllowAll
-                : RobotsParser.DisallowAll;
+                ? RobotsParser.AllowAll with { StatusCode = response.StatusCode }
+                : RobotsParser.DisallowAll with { StatusCode = response.StatusCode };
         }
-        catch (HttpRequestException)
+        catch (HttpRequestException ex)
         {
-            return RobotsParser.DisallowAll;
+            return RobotsParser.DisallowAll with { Failure = ex };
         }
-        catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
+        catch (TaskCanceledException ex) when (!cancellationToken.IsCancellationRequested)
         {
             // The client's timeout, not the caller's cancellation: the file is unreachable.
-            return RobotsParser.DisallowAll;
+            return RobotsParser.DisallowAll with { Failure = ex };
         }
     }
 

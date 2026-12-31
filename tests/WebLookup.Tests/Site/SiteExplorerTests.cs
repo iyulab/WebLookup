@@ -132,6 +132,82 @@ public class SiteExplorerTests : IDisposable
     }
 
     [Fact]
+    public async Task GetRobotsAsync_SiteDisallowsEverything_SaysTheRulesAreTheSites()
+    {
+        _explorer = new SiteExplorer(new HttpClient(new MockHttpHandler(HttpStatusCode.OK, "User-agent: *\nDisallow: /")));
+
+        var result = await _explorer.GetRobotsAsync(s_baseUri, TestContext.Current.CancellationToken);
+
+        Assert.False(result.IsAllowed("/any/path"));
+        Assert.Equal(RobotsSource.File, result.Source);
+        Assert.Equal(HttpStatusCode.OK, result.StatusCode);
+        Assert.Null(result.Failure);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.NotFound, RobotsSource.NoFile)]
+    [InlineData(HttpStatusCode.Forbidden, RobotsSource.NoFile)]
+    [InlineData(HttpStatusCode.TooManyRequests, RobotsSource.Unreachable)]
+    [InlineData(HttpStatusCode.InternalServerError, RobotsSource.Unreachable)]
+    [InlineData(HttpStatusCode.ServiceUnavailable, RobotsSource.Unreachable)]
+    public async Task GetRobotsAsync_NoRulesRead_SaysWhyWithTheStatus(HttpStatusCode status, RobotsSource source)
+    {
+        _explorer = new SiteExplorer(new HttpClient(new MockHttpHandler(status, "")));
+
+        var result = await _explorer.GetRobotsAsync(s_baseUri, TestContext.Current.CancellationToken);
+
+        Assert.Equal(source, result.Source);
+        Assert.Equal(status, result.StatusCode);
+        Assert.Null(result.Failure);
+        Assert.Equal(source == RobotsSource.NoFile, result.IsAllowed("/any/path"));
+    }
+
+    [Fact]
+    public async Task GetRobotsAsync_ConnectionRefusedByTheHandler_CarriesTheHandlersException()
+    {
+        var refusal = new HttpRequestException("address not allowed");
+        _explorer = new SiteExplorer(new HttpClient(new MockHttpHandler(_ => throw refusal)));
+
+        var result = await _explorer.GetRobotsAsync(s_baseUri, TestContext.Current.CancellationToken);
+
+        Assert.Equal(RobotsSource.Unreachable, result.Source);
+        Assert.Null(result.StatusCode);
+        Assert.Same(refusal, result.Failure);
+    }
+
+    [Fact]
+    public async Task GetRobotsAsync_ClientTimeout_CarriesTheTimeout()
+    {
+        _explorer = new SiteExplorer(new HttpClient(new NeverRespondingHandler()) { Timeout = TimeSpan.FromMilliseconds(50) });
+
+        var result = await _explorer.GetRobotsAsync(s_baseUri, TestContext.Current.CancellationToken);
+
+        Assert.Equal(RobotsSource.Unreachable, result.Source);
+        Assert.Null(result.StatusCode);
+        Assert.IsType<TaskCanceledException>(result.Failure);
+    }
+
+    [Theory]
+    [InlineData("euc-kr")]
+    [InlineData("no-such-charset")]
+    public async Task GetRobotsAsync_CharsetTheProcessDoesNotKnow_ReadsTheFileAsUtf8(string charset)
+    {
+        var handler = new MockHttpHandler(_ =>
+        {
+            var content = new ByteArrayContent(System.Text.Encoding.UTF8.GetBytes("\uFEFFUser-agent: *\nDisallow: /private"));
+            content.Headers.TryAddWithoutValidation("Content-Type", $"text/plain; charset={charset}");
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = content });
+        });
+        _explorer = new SiteExplorer(new HttpClient(handler));
+
+        var result = await _explorer.GetRobotsAsync(s_baseUri, TestContext.Current.CancellationToken);
+
+        Assert.Equal(RobotsSource.File, result.Source);
+        Assert.False(result.IsAllowed("/private"));
+        Assert.True(result.IsAllowed("/public"));
+    }
+
+    [Fact]
     public async Task GetRobotsAsync_RequestsCorrectUrl()
     {
         Uri? requestedUri = null;

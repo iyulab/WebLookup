@@ -38,34 +38,6 @@ public class TavilySearchOptions
 }
 
 /// <summary>
-/// Options for <see cref="GoogleSearchProvider"/>.
-/// </summary>
-[Obsolete(GoogleSearchShutdown.Message)]
-public class GoogleSearchOptions
-{
-    /// <summary>
-    /// The Custom Search engines to query; they are searched in parallel and their results merged. An engine that fails is skipped while another answers.
-    /// </summary>
-    public IReadOnlyList<GoogleSearchEngine> Engines { get; set; } = [];
-}
-
-/// <summary>
-/// One Google Custom Search engine.
-/// </summary>
-[Obsolete(GoogleSearchShutdown.Message)]
-public class GoogleSearchEngine
-{
-    /// <summary>
-    /// The API key.
-    /// </summary>
-    public required string ApiKey { get; set; }
-    /// <summary>
-    /// The search engine id (<c>cx</c>).
-    /// </summary>
-    public required string Cx { get; set; }
-}
-
-/// <summary>
 /// Options for <see cref="DuckDuckGoSearchProvider"/>.
 /// </summary>
 public class DuckDuckGoSearchOptions

@@ -1,4 +1,3 @@
-#pragma warning disable CS0618 // The Google provider is obsolete and still supported until the API ends.
 using System.Net;
 using System.Text;
 using Microsoft.Extensions.DependencyInjection;
@@ -82,7 +81,6 @@ public class InputContractTests
     {
         Assert.Throws<ArgumentNullException>(() => new ServiceCollection().AddWebLookup(null!));
         Assert.Throws<ArgumentNullException>(() => ((IServiceCollection)null!).AddWebLookup(b => b.AddDuckDuckGo()));
-        Assert.Throws<ArgumentNullException>(() => new ServiceCollection().AddWebLookup(b => b.AddGoogle(null!)));
     }
 
     [Theory]

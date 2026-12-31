@@ -1,3 +1,4 @@
+using System.Net;
 using RobotsMatching;
 
 namespace WebLookup;
@@ -7,6 +8,20 @@ namespace WebLookup;
 /// </summary>
 public record RobotsInfo
 {
+    /// <summary>
+    /// Where the rules come from: the site's file, no file (everything is allowed), or a file that could not be read
+    /// (everything is disallowed, although the site itself may not say so).
+    /// </summary>
+    public RobotsSource Source { get; init; }
+    /// <summary>
+    /// The status the server answered with; <see langword="null"/> when no answer came, or when the file was not requested.
+    /// </summary>
+    public HttpStatusCode? StatusCode { get; init; }
+    /// <summary>
+    /// What ended the request when no answer came: the <see cref="HttpRequestException"/> of a connection that failed or that
+    /// the client's handler refused, or the <see cref="TaskCanceledException"/> of the client's timeout; otherwise <see langword="null"/>.
+    /// </summary>
+    public Exception? Failure { get; init; }
     /// <summary>
     /// The Allow and Disallow rules, in file order, with the user-agent group each belongs to.
     /// </summary>

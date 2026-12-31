@@ -97,6 +97,7 @@ internal static class RobotsParser
 
     public static RobotsInfo AllowAll => new()
     {
+        Source = RobotsSource.NoFile,
         Rules = [],
         Sitemaps = [],
         CrawlDelay = null
@@ -104,6 +105,7 @@ internal static class RobotsParser
 
     public static RobotsInfo DisallowAll => new()
     {
+        Source = RobotsSource.Unreachable,
         Rules = [new RobotsRule { UserAgent = "*", Type = RobotsRuleType.Disallow, Path = "/" }],
         Sitemaps = [],
         CrawlDelay = null

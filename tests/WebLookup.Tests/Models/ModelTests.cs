@@ -1,4 +1,3 @@
-#pragma warning disable CS0618 // The Google provider is obsolete and still supported until the API ends.
 namespace WebLookup.Tests.Models;
 
 public class RobotsInfoTests
@@ -288,23 +287,6 @@ public class ProviderOptionsTests
         var options = new TavilySearchOptions { ApiKey = "tavily-key" };
 
         Assert.Equal("tavily-key", options.ApiKey);
-    }
-
-    [Fact]
-    public void GoogleSearchOptions_DefaultEngines_IsEmpty()
-    {
-        var options = new GoogleSearchOptions();
-
-        Assert.Empty(options.Engines);
-    }
-
-    [Fact]
-    public void GoogleSearchEngine_AllProperties()
-    {
-        var engine = new GoogleSearchEngine { ApiKey = "api-key", Cx = "search-engine-id" };
-
-        Assert.Equal("api-key", engine.ApiKey);
-        Assert.Equal("search-engine-id", engine.Cx);
     }
 
     [Fact]

@@ -93,25 +93,6 @@ public sealed class WebLookupBuilder
     }
 
     /// <summary>
-    /// Adds a Google Custom Search provider over the engines added in <paramref name="configure"/>.
-    /// </summary>
-    /// <param name="configure">Adds at least one engine.</param>
-    /// <returns>This builder.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="configure"/> is null.</exception>
-    /// <exception cref="InvalidOperationException">No engine was added.</exception>
-    [Obsolete(GoogleSearchShutdown.Message)]
-    public WebLookupBuilder AddGoogle(Action<GoogleSearchBuilder> configure)
-    {
-        ArgumentNullException.ThrowIfNull(configure);
-
-        var google = new GoogleSearchBuilder();
-        configure(google);
-        var options = google.Build();
-        _providerFactories.Add(_ => new GoogleSearchProvider(options));
-        return this;
-    }
-
-    /// <summary>
     /// Adds a DuckDuckGo provider (no API key) with its default region.
     /// </summary>
     /// <returns>This builder.</returns>
@@ -148,36 +129,5 @@ public sealed class WebLookupBuilder
         });
 
         _services.AddSingleton<SiteExplorer>();
-    }
-}
-
-/// <summary>
-/// Collects the Google Custom Search engines of <see cref="WebLookupBuilder.AddGoogle"/>.
-/// </summary>
-[Obsolete(GoogleSearchShutdown.Message)]
-public sealed class GoogleSearchBuilder
-{
-    private readonly List<GoogleSearchEngine> _engines = [];
-
-    /// <summary>
-    /// Adds a Custom Search engine; several engines are searched in parallel and their results merged.
-    /// </summary>
-    /// <param name="apiKey">The API key.</param>
-    /// <param name="cx">The search engine id (<c>cx</c>).</param>
-    /// <returns>This builder.</returns>
-    /// <exception cref="ArgumentException"><paramref name="apiKey"/> or <paramref name="cx"/> is null, empty or white space.</exception>
-    public GoogleSearchBuilder AddEngine(string apiKey, string cx)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(apiKey);
-        ArgumentException.ThrowIfNullOrWhiteSpace(cx);
-        _engines.Add(new GoogleSearchEngine { ApiKey = apiKey, Cx = cx });
-        return this;
-    }
-
-    internal GoogleSearchOptions Build()
-    {
-        if (_engines.Count == 0)
-            throw new InvalidOperationException("At least one engine must be added.");
-        return new GoogleSearchOptions { Engines = _engines.ToArray() };
     }
 }

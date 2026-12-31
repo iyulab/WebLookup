@@ -6,6 +6,15 @@ breaking changes, and each one is marked **Breaking** with a migration note.
 
 ## [Unreleased]
 
+### Added
+- **`RobotsInfo` says why it allows or disallows everything.** `Source` is `File` (the site's own rules), `NoFile` (a 4xx status, everything allowed) or `Unreachable` (a 5xx status, 429, a failed or refused connection, a timeout: everything disallowed, as before). `StatusCode` holds the server's status and `Failure` the exception that ended the request, including one your own handler threw to refuse an address. A file that could not be read used to look the same as a site that writes `Disallow: /`.
+
+### Removed
+- **Breaking: the Google provider.** `GoogleSearchProvider`, `GoogleSearchOptions`, `GoogleSearchEngine`, `GoogleSearchBuilder` and `AddGoogle` are gone; they were obsolete since 0.7.0 because Google ends the Custom Search JSON API on January 1, 2027. Migration: use DuckDuckGo, Mojeek, SearchApi (whose default engine is Google's results) or Tavily.
+
+### Fixed
+- **A robots.txt served with a charset the process does not know is read.** `GetRobotsAsync` threw `InvalidOperationException` for one such as `text/plain; charset=euc-kr`. The file is now always read as UTF-8, as RFC 9309 says. **Breaking** by observation: another charset the server names is no longer used, which only matters for non-ASCII paths. Migration: none.
+
 ### Dependencies
 - Re-pinned third-party packages: `ModelContextProtocol` 2.4.1 -> 2.5.0 (`WebLookup.Tools`).
 
