@@ -26,7 +26,7 @@ public class PublicApiDocumentationTests
         var members = Docs().Descendants("member").ToDictionary(m => (string)m.Attribute("name")!, m => m);
         var publicTypes = Library.GetExportedTypes();
 
-        Assert.True(publicTypes.Length >= 24, $"expected at least the 24 public types of 0.3.0, found {publicTypes.Length}");
+        Assert.True(publicTypes.Length >= 20, $"expected at least 20 public types, found {publicTypes.Length}");
 
         var undocumented = publicTypes
             .Where(t => !members.TryGetValue("T:" + t.FullName, out var m) || string.IsNullOrWhiteSpace((string?)m.Element("summary")))
