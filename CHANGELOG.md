@@ -4,7 +4,7 @@ All notable changes to this project are documented in this file. Versions follow
 [Semantic Versioning](https://semver.org/); while the major version is 0, a minor release may contain
 breaking changes, and each one is marked **Breaking** with a migration note.
 
-## [Unreleased]
+## [0.8.0] - 2027-01-01
 
 ### Added
 - **`RobotsInfo` says why it allows or disallows everything.** `Source` is `File` (the site's own rules), `NoFile` (a 4xx status, everything allowed) or `Unreachable` (a 5xx status, 429, a failed or refused connection, a timeout: everything disallowed, as before). `StatusCode` holds the server's status and `Failure` the exception that ended the request, including one your own handler threw to refuse an address. A file that could not be read used to look the same as a site that writes `Disallow: /`.
