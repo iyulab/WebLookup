@@ -312,6 +312,11 @@ result, and it never opens the pages (read a page with a page-reading tool). The
 an MCP server tool, with the hints read-only, open-world, non-destructive and idempotent, and as an `AIFunction` for a
 chat client in the same process - so the name, description and parameter schema are the same on both.
 
+```bash
+dotnet add package WebLookup.Tools
+dotnet add package Microsoft.Extensions.DependencyInjection   # BuildServiceProvider in the example; a Generic Host app has it
+```
+
 ```csharp
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
