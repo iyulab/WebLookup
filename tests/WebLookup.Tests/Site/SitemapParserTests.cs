@@ -29,7 +29,7 @@ public class SitemapParserTests
         var client = new HttpClient(new MockHttpHandler(xml));
         var uri = new Uri("https://example.com/sitemap.xml");
 
-        var results = await SitemapParser.ParseAsync(client, uri, CancellationToken.None);
+        var results = (await SitemapParser.ReadAsync(client, uri, new SitemapOptions(), CancellationToken.None)).Entries;
 
         Assert.Equal(2, results.Count);
         Assert.Equal("https://example.com/page1", results[0].Url);
@@ -75,7 +75,7 @@ public class SitemapParserTests
         var client = new HttpClient(handler);
         var uri = new Uri("https://example.com/sitemap.xml");
 
-        var results = await SitemapParser.ParseAsync(client, uri, CancellationToken.None);
+        var results = (await SitemapParser.ReadAsync(client, uri, new SitemapOptions(), CancellationToken.None)).Entries;
 
         Assert.Single(results);
         Assert.Equal("https://example.com/child-page", results[0].Url);
@@ -97,7 +97,7 @@ public class SitemapParserTests
         var uri = new Uri("https://example.com/sitemap.xml");
 
         var entries = new List<SitemapEntry>();
-        await foreach (var entry in SitemapParser.StreamAsync(client, uri, CancellationToken.None))
+        await foreach (var entry in SitemapParser.StreamAsync(client, uri, new SitemapOptions(), CancellationToken.None))
         {
             entries.Add(entry);
         }
@@ -136,7 +136,7 @@ public class SitemapParserTests
         var client = new HttpClient(handler);
         var uri = new Uri("https://example.com/sitemap.xml.gz");
 
-        var results = await SitemapParser.ParseAsync(client, uri, CancellationToken.None);
+        var results = (await SitemapParser.ReadAsync(client, uri, new SitemapOptions(), CancellationToken.None)).Entries;
 
         Assert.Single(results);
         Assert.Equal("https://example.com/compressed", results[0].Url);
@@ -148,7 +148,7 @@ public class SitemapParserTests
         var client = new HttpClient(new MockHttpHandler("not valid xml"));
         var uri = new Uri("https://example.com/sitemap.xml");
 
-        var results = await SitemapParser.ParseAsync(client, uri, CancellationToken.None);
+        var results = (await SitemapParser.ReadAsync(client, uri, new SitemapOptions(), CancellationToken.None)).Entries;
 
         Assert.Empty(results);
     }
@@ -169,7 +169,7 @@ public class SitemapParserTests
         cts.Cancel();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
-            () => SitemapParser.ParseAsync(client, uri, cts.Token));
+            () => SitemapParser.ReadAsync(client, uri, new SitemapOptions(), cts.Token));
     }
 
     [Fact]
@@ -189,7 +189,7 @@ public class SitemapParserTests
         var client = new HttpClient(new MockHttpHandler(xml));
         var uri = new Uri("https://example.com/sitemap.xml");
 
-        var results = await SitemapParser.ParseAsync(client, uri, CancellationToken.None);
+        var results = (await SitemapParser.ReadAsync(client, uri, new SitemapOptions(), CancellationToken.None)).Entries;
 
         Assert.Single(results);
         Assert.Equal(0.9, results[0].Priority);
@@ -202,7 +202,7 @@ public class SitemapParserTests
         var client = new HttpClient(handler);
         var uri = new Uri("https://example.com/sitemap.xml");
 
-        var results = await SitemapParser.ParseAsync(client, uri, CancellationToken.None);
+        var results = (await SitemapParser.ReadAsync(client, uri, new SitemapOptions(), CancellationToken.None)).Entries;
 
         Assert.Empty(results);
     }
@@ -223,7 +223,7 @@ public class SitemapParserTests
         var client = new HttpClient(new MockHttpHandler(xml));
         var uri = new Uri("https://example.com/sitemap.xml");
 
-        var results = await SitemapParser.ParseAsync(client, uri, CancellationToken.None);
+        var results = (await SitemapParser.ReadAsync(client, uri, new SitemapOptions(), CancellationToken.None)).Entries;
 
         Assert.Single(results);
         Assert.Equal("https://example.com/no-ns-page", results[0].Url);
@@ -255,7 +255,7 @@ public class SitemapParserTests
         var uri = new Uri("https://example.com/sitemap.xml");
 
         // Should not hang — recursion depth is limited
-        var results = await SitemapParser.ParseAsync(client, uri, CancellationToken.None);
+        var results = (await SitemapParser.ReadAsync(client, uri, new SitemapOptions(), CancellationToken.None)).Entries;
 
         Assert.Empty(results);
     }
@@ -290,7 +290,7 @@ public class SitemapParserTests
         var self = "https://example.com/self.xml";
         var (client, requests) = Site(new() { ["/self.xml"] = Index(self, self) });
 
-        var results = await SitemapParser.ParseAsync(client, new Uri(self), CancellationToken.None);
+        var results = (await SitemapParser.ReadAsync(client, new Uri(self), new SitemapOptions(), CancellationToken.None)).Entries;
 
         Assert.Empty(results);
         Assert.Equal(["/self.xml"], requests);
@@ -302,7 +302,7 @@ public class SitemapParserTests
         var self = "https://example.com/self.xml";
         var (client, requests) = Site(new() { ["/self.xml"] = Index(self) });
 
-        await SitemapParser.ParseAsync(client, new Uri(self), CancellationToken.None);
+        await SitemapParser.ReadAsync(client, new Uri(self), new SitemapOptions(), CancellationToken.None);
 
         Assert.Single(requests);
     }
@@ -317,7 +317,7 @@ public class SitemapParserTests
             ["/leaf.xml"] = UrlSet("https://example.com/p1", "https://example.com/p2")
         });
 
-        var results = await SitemapParser.ParseAsync(client, new Uri("https://example.com/a.xml"), CancellationToken.None);
+        var results = (await SitemapParser.ReadAsync(client, new Uri("https://example.com/a.xml"), new SitemapOptions(), CancellationToken.None)).Entries;
 
         Assert.Equal(["https://example.com/p1", "https://example.com/p2"], results.Select(e => e.Url));
         Assert.Equal(["/a.xml", "/b.xml", "/leaf.xml"], requests.Order(StringComparer.Ordinal));
@@ -333,7 +333,7 @@ public class SitemapParserTests
             ["/child.xml"] = UrlSet("https://example.com/p1", "https://example.com/p2", "https://example.com/p3")
         });
 
-        var results = await SitemapParser.ParseAsync(client, new Uri("https://example.com/index.xml"), CancellationToken.None);
+        var results = (await SitemapParser.ReadAsync(client, new Uri("https://example.com/index.xml"), new SitemapOptions(), CancellationToken.None)).Entries;
 
         Assert.Equal(3, results.Count);
         Assert.Equal(["/index.xml", "/child.xml"], requests);
@@ -348,7 +348,7 @@ public class SitemapParserTests
             ["/c.xml"] = UrlSet("https://example.com/p1")
         });
 
-        var results = await SitemapParser.ParseAsync(client, new Uri("https://example.com/index.xml"), CancellationToken.None);
+        var results = (await SitemapParser.ReadAsync(client, new Uri("https://example.com/index.xml"), new SitemapOptions(), CancellationToken.None)).Entries;
 
         Assert.Single(results);
         Assert.Equal(2, requests.Count);
@@ -363,7 +363,7 @@ public class SitemapParserTests
             ["/c.xml"] = UrlSet("https://example.com/p1")
         });
 
-        var results = await SitemapParser.ParseAsync(client, new Uri("https://example.com/index.xml"), CancellationToken.None);
+        var results = (await SitemapParser.ReadAsync(client, new Uri("https://example.com/index.xml"), new SitemapOptions(), CancellationToken.None)).Entries;
 
         Assert.Equal(2, results.Count);
         Assert.Equal(3, requests.Count);
@@ -383,7 +383,7 @@ public class SitemapParserTests
         // The index plus five children fit in a limit of 6 files; the sixth child does not.
         var ex = await Assert.ThrowsAsync<InvalidDataException>(async () =>
         {
-            await foreach (var _ in SitemapParser.StreamAsync(client, new Uri("https://example.com/index.xml"), 6, CancellationToken.None))
+            await foreach (var _ in SitemapParser.StreamAsync(client, new Uri("https://example.com/index.xml"), new SitemapOptions(), 6, CancellationToken.None))
             {
             }
         });
@@ -404,7 +404,7 @@ public class SitemapParserTests
         var (client, _) = Site(files);
 
         var entries = new List<SitemapEntry>();
-        await foreach (var e in SitemapParser.StreamAsync(client, new Uri("https://example.com/index.xml"), 6, CancellationToken.None))
+        await foreach (var e in SitemapParser.StreamAsync(client, new Uri("https://example.com/index.xml"), new SitemapOptions(), 6, CancellationToken.None))
         {
             entries.Add(e);
         }
@@ -441,7 +441,7 @@ public class SitemapParserTests
             ["/fast2.xml"] = UrlSet("https://example.com/p3")
         });
 
-        var results = await SitemapParser.ParseAsync(client, new Uri("https://example.com/index.xml"), CancellationToken.None);
+        var results = (await SitemapParser.ReadAsync(client, new Uri("https://example.com/index.xml"), new SitemapOptions(), CancellationToken.None)).Entries;
 
         Assert.Equal(["https://example.com/p1", "https://example.com/p2", "https://example.com/p3"], results.Select(e => e.Url));
     }
@@ -451,7 +451,7 @@ public class SitemapParserTests
     {
         var client = ClientWhere("/index.xml", []);
 
-        var results = await SitemapParser.ParseAsync(client, new Uri("https://example.com/index.xml"), CancellationToken.None);
+        var results = (await SitemapParser.ReadAsync(client, new Uri("https://example.com/index.xml"), new SitemapOptions(), CancellationToken.None)).Entries;
 
         Assert.Empty(results);
     }
@@ -475,7 +475,7 @@ public class SitemapParserTests
         });
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
-            () => SitemapParser.ParseAsync(new HttpClient(handler), new Uri("https://example.com/index.xml"), cts.Token));
+            () => SitemapParser.ReadAsync(new HttpClient(handler), new Uri("https://example.com/index.xml"), new SitemapOptions(), cts.Token));
     }
 
 }

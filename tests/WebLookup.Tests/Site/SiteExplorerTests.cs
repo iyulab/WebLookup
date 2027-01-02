@@ -285,7 +285,7 @@ public class SiteExplorerTests : IDisposable
         var client = new HttpClient(handler);
         _explorer = new SiteExplorer(client);
 
-        var result = await _explorer.GetSitemapAsync(s_sitemapUri, TestContext.Current.CancellationToken);
+        var result = (await _explorer.GetSitemapAsync(s_sitemapUri, TestContext.Current.CancellationToken)).Entries;
 
         Assert.Equal(2, result.Count);
         Assert.Equal("https://example.com/page1", result[0].Url);
@@ -304,7 +304,7 @@ public class SiteExplorerTests : IDisposable
         var client = new HttpClient(handler);
         _explorer = new SiteExplorer(client);
 
-        var result = await _explorer.GetSitemapAsync(s_sitemapUri, TestContext.Current.CancellationToken);
+        var result = (await _explorer.GetSitemapAsync(s_sitemapUri, TestContext.Current.CancellationToken)).Entries;
 
         Assert.Empty(result);
     }
@@ -316,7 +316,7 @@ public class SiteExplorerTests : IDisposable
         var client = new HttpClient(handler);
         _explorer = new SiteExplorer(client);
 
-        var result = await _explorer.GetSitemapAsync(s_sitemapUri, TestContext.Current.CancellationToken);
+        var result = (await _explorer.GetSitemapAsync(s_sitemapUri, TestContext.Current.CancellationToken)).Entries;
 
         Assert.Empty(result);
     }
@@ -329,7 +329,7 @@ public class SiteExplorerTests : IDisposable
         var client = new HttpClient(handler);
         _explorer = new SiteExplorer(client);
 
-        var result = await _explorer.GetSitemapAsync(s_sitemapUri, TestContext.Current.CancellationToken);
+        var result = (await _explorer.GetSitemapAsync(s_sitemapUri, TestContext.Current.CancellationToken)).Entries;
 
         Assert.Empty(result);
     }

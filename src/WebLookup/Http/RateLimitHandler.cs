@@ -61,7 +61,7 @@ internal sealed class RateLimitHandler : DelegatingHandler
         return await base.SendAsync(request, cancellationToken);
     }
 
-    private static TimeSpan? ParseRetryAfter(HttpResponseMessage response)
+    internal static TimeSpan? ParseRetryAfter(HttpResponseMessage response)
     {
         var retryAfterHeader = response.Headers.RetryAfter;
         if (retryAfterHeader is null)

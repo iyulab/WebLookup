@@ -122,10 +122,11 @@ public class InputContractTests
     // ----- sitemap values
 
     private static async Task<IReadOnlyList<SitemapEntry>> ParseAsync(string xml) =>
-        await SitemapParser.ParseAsync(
+        (await SitemapParser.ReadAsync(
             new HttpClient(new MockHttpHandler(_ => Task.FromResult(Ok(xml)))),
             new Uri("https://example.com/sitemap.xml"),
-            TestContext.Current.CancellationToken);
+            new SitemapOptions(),
+            TestContext.Current.CancellationToken)).Entries;
 
     [Fact]
     public async Task Sitemap_LastModWithoutAnOffset_IsUtc_OnEveryMachine()
@@ -170,7 +171,7 @@ public class InputContractTests
             ? "<sitemapindex xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\"><sitemap><loc> https://example.com/child.xml </loc></sitemap></sitemapindex>"
             : "<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\"><url><loc>https://example.com/p</loc></url></urlset>")));
 
-        var entries = await SitemapParser.ParseAsync(new HttpClient(handler), new Uri("https://example.com/index.xml"), TestContext.Current.CancellationToken);
+        var entries = (await SitemapParser.ReadAsync(new HttpClient(handler), new Uri("https://example.com/index.xml"), new SitemapOptions(), TestContext.Current.CancellationToken)).Entries;
 
         Assert.Single(entries);
     }

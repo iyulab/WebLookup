@@ -113,22 +113,36 @@ public sealed class SiteExplorer : IDisposable
     }
 
     /// <summary>
-    /// Reads a sitemap, following a sitemap index into its child sitemaps (up to 10 levels). Each distinct file is requested once; a file that cannot be fetched or parsed, including one that times out, yields no entries.
+    /// Reads a sitemap, following a sitemap index into its child sitemaps (up to 10 levels). Each distinct file is read once. A file that cannot be read, including one that times out, is listed in <see cref="SitemapResult.Failures"/>; one answered with 429 is asked for again first (see <see cref="SitemapOptions.MaxRetries"/>).
     /// </summary>
     /// <param name="sitemapUri">The sitemap or sitemap index address.</param>
     /// <param name="cancellationToken">Cancels the call.</param>
-    /// <returns>All entries, in document order.</returns>
+    /// <returns>The entries, in document order, and the files that could not be read.</returns>
     /// <exception cref="InvalidDataException">The index names more than 50,000 distinct sitemap files.</exception>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
-    public async Task<IReadOnlyList<SitemapEntry>> GetSitemapAsync(
+    public Task<SitemapResult> GetSitemapAsync(
         Uri sitemapUri,
         CancellationToken cancellationToken = default)
+        => GetSitemapAsync(sitemapUri, new SitemapOptions(), cancellationToken);
+
+    /// <summary>Reads a sitemap like <see cref="GetSitemapAsync(Uri, CancellationToken)"/>, at the pace and with the retries <paramref name="options"/> sets.</summary>
+    /// <param name="sitemapUri">The sitemap or sitemap index address.</param>
+    /// <param name="options">The pause between requests, the retries, and a callback for files that could not be read.</param>
+    /// <param name="cancellationToken">Cancels the call.</param>
+    /// <returns>The entries, in document order, and the files that could not be read.</returns>
+    /// <exception cref="InvalidDataException">The index names more than 50,000 distinct sitemap files.</exception>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
+    public Task<SitemapResult> GetSitemapAsync(
+        Uri sitemapUri,
+        SitemapOptions options,
+        CancellationToken cancellationToken = default)
     {
-        return await SitemapParser.ParseAsync(GetHttpClient(), sitemapUri, cancellationToken);
+        ArgumentNullException.ThrowIfNull(options);
+        return SitemapParser.ReadAsync(GetHttpClient(), sitemapUri, options, cancellationToken);
     }
 
     /// <summary>
-    /// Reads a sitemap like <see cref="GetSitemapAsync"/> but yields each entry as its file is parsed, so the entries of an index are not all held in memory.
+    /// Reads a sitemap like <see cref="GetSitemapAsync(Uri, CancellationToken)"/> but yields each entry as its file is parsed, so the entries of an index are not all held in memory. A file that cannot be read is left out without a word; to hear of it, pass <see cref="SitemapOptions.OnFailure"/>.
     /// </summary>
     /// <param name="sitemapUri">The sitemap or sitemap index address.</param>
     /// <param name="cancellationToken">Cancels the enumeration.</param>
@@ -139,7 +153,23 @@ public sealed class SiteExplorer : IDisposable
         Uri sitemapUri,
         CancellationToken cancellationToken = default)
     {
-        return SitemapParser.StreamAsync(GetHttpClient(), sitemapUri, cancellationToken);
+        return SitemapParser.StreamAsync(GetHttpClient(), sitemapUri, new SitemapOptions(), cancellationToken);
+    }
+
+    /// <summary>Streams a sitemap like <see cref="StreamSitemapAsync(Uri, CancellationToken)"/>, at the pace and with the retries <paramref name="options"/> sets.</summary>
+    /// <param name="sitemapUri">The sitemap or sitemap index address.</param>
+    /// <param name="options">The pause between requests, the retries, and a callback for files that could not be read.</param>
+    /// <param name="cancellationToken">Cancels the enumeration.</param>
+    /// <returns>The entries, in document order.</returns>
+    /// <exception cref="InvalidDataException">The index names more than 50,000 distinct sitemap files; entries already yielded were delivered.</exception>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
+    public IAsyncEnumerable<SitemapEntry> StreamSitemapAsync(
+        Uri sitemapUri,
+        SitemapOptions options,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        return SitemapParser.StreamAsync(GetHttpClient(), sitemapUri, options, cancellationToken);
     }
 
     /// <summary>

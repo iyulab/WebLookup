@@ -4,6 +4,16 @@ All notable changes to this project are documented in this file. Versions follow
 [Semantic Versioning](https://semver.org/); while the major version is 0, a minor release may contain
 breaking changes, and each one is marked **Breaking** with a migration note.
 
+## [Unreleased]
+
+### Added
+- **A sitemap says which of its files were not read.** `SitemapFailure` holds the file's address, `StatusCode`, `RetryAfter` and `Failure`. `GetSitemapAsync` lists them in `SitemapResult.Failures`, `StreamSitemapAsync` passes them to `SitemapOptions.OnFailure`. When an index named a file the server refused, its pages used to be missing without a word.
+- **`SitemapOptions.Delay` keeps a pause between the requests of one call**, for a site's `Crawl-delay`.
+
+### Changed
+- **Breaking: `GetSitemapAsync` returns `SitemapResult`**, not the list of entries. Migration: read `.Entries`, and look at `.IsComplete` where a missing page means something.
+- **Breaking: a sitemap file answered with 429, or with a 503 that has a `Retry-After`, is requested again** up to 3 times after the time the server names, so a call can take longer. Migration: `new SitemapOptions { MaxRetries = 0 }` asks once, as before.
+
 ## [0.8.0] - 2027-01-01
 
 ### Added

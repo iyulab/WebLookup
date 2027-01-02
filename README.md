@@ -25,7 +25,7 @@ A lightweight .NET library for fast URL discovery across multiple search provide
 | Fallback — a failing provider contributes no results, the others are still returned (the failure is not reported; if all fail the call throws) | `WebSearchClient` | Always on in `WebSearchClient` while at least one provider answers; a provider called directly throws |
 | Rate limit handling — retries HTTP 429 with exponential backoff, honours `Retry-After` | Built into each provider's own `HttpClient` | On when the provider creates its own `HttpClient`; off when you pass yours |
 | robots.txt (RFC 9309) | `SiteExplorer.GetRobotsAsync` → `RobotsInfo` (`Rules`, `UserAgents`, `Sitemaps`, `CrawlDelay`, `IsAllowed(path, userAgent)`) | `new SiteExplorer()`, or inject it after `AddWebLookup` |
-| Sitemaps, including sitemap indexes and gzip | `SiteExplorer.GetSitemapAsync` / `StreamSitemapAsync` → `SitemapEntry` | Same `SiteExplorer` |
+| Sitemaps, including sitemap indexes and gzip | `SiteExplorer.GetSitemapAsync` → `SitemapResult` (`Entries`, `Failures`) / `StreamSitemapAsync` → `SitemapEntry` | Same `SiteExplorer` |
 | Dependency injection | `services.AddWebLookup(options => ...)` | Registers `WebSearchClient` (with the providers you add) and `SiteExplorer` as singletons |
 | Agent search tool `web_search` (`query`, `maxResults` 1-20, optional `site`) → title, URL, snippet; never reads the pages | `WebSearchTools.SearchAsync` / `AsAIFunction()` (package `WebLookup.Tools`) | MCP server: `services.AddMcpServer().WithWebLookupTools()`; in process: `services.AddWebLookupTools()` then `AsAIFunction()` into `ChatOptions.Tools`. Both need `AddWebLookup` |
 
@@ -149,15 +149,26 @@ foreach (var rule in robots.Rules)
 }
 
 // Read a sitemap (a sitemap index is followed into its child sitemaps)
-var entries = await explorer.GetSitemapAsync(new Uri("https://example.com/sitemap.xml"));
+var sitemap = await explorer.GetSitemapAsync(new Uri("https://example.com/sitemap.xml"));
 
-foreach (var entry in entries)
+foreach (var entry in sitemap.Entries)
 {
     Console.WriteLine($"{entry.Url} (modified: {entry.LastModified}, priority: {entry.Priority})");
 }
 
-// Stream the entries instead of collecting them into a list
-await foreach (var entry in explorer.StreamSitemapAsync(new Uri("https://example.com/sitemap.xml")))
+// The files that could not be read: their pages are missing from the entries, not from the site
+foreach (var failure in sitemap.Failures)
+{
+    Console.WriteLine($"Not read: {failure.Url} ({failure.StatusCode?.ToString() ?? failure.Failure?.Message})");
+}
+
+// Stream the entries instead of collecting them into a list, at the pace the site asks for
+var options = new SitemapOptions
+{
+    Delay = robots.CrawlDelay ?? TimeSpan.Zero,
+    OnFailure = failure => Console.WriteLine($"Not read: {failure.Url}")
+};
+await foreach (var entry in explorer.StreamSitemapAsync(new Uri("https://example.com/sitemap.xml"), options))
 {
     Console.WriteLine(entry.Url);
 }
@@ -174,8 +185,16 @@ How `SiteExplorer` treats what the server returns:
   is requested and read once per call, however many times an index lists it (a file that lists itself, or two indexes
   that list each other, end the walk instead of looping), and a call that would need more than 50,000 distinct sitemap
   files (the protocol's limit for one index) throws `InvalidDataException` instead of continuing; `.gz` files and
-  `Content-Encoding: gzip` responses are decompressed. A sitemap that cannot be fetched or parsed yields no entries
-  instead of throwing, so an empty result can mean the fetch failed. `StreamSitemapAsync` yields entries as each
+  `Content-Encoding: gzip` responses are decompressed. A file that cannot be read (a status other than success, a connection
+  failure, a timeout, a body that is not a sitemap) does not throw: it is listed in `SitemapResult.Failures` with its
+  address, `StatusCode`, `RetryAfter` and `Failure`, and passed to `SitemapOptions.OnFailure`. `IsComplete` is true when there
+  is none; check it before you take a missing page for a removed one. `StreamSitemapAsync` without `OnFailure` leaves such a
+  file out silently.
+- **Busy servers** — a file answered with `429`, or with a `503` that has a `Retry-After`, is requested again up to 3 times
+  (`SitemapOptions.MaxRetries`) after the time the server names, or after 1, 2, 4 seconds when a `429` names none. A wait
+  over 60 seconds (`MaxRetryWait`) is not waited for: the file is reported. `SitemapOptions.Delay` keeps a pause between all
+  requests of a call; `robots.CrawlDelay` is the value to give it.
+- **Streaming** — `StreamSitemapAsync` yields entries as each
   sitemap file is parsed; each file is still loaded in full, so streaming saves memory across the files of an index,
   not within one large file.
 - **Crawl-Delay** — `CrawlDelay` is the last `Crawl-delay` line in the file, whichever user-agent group it sits in.
@@ -383,6 +402,25 @@ public record RobotsInfo
 ```
 
 plus `bool IsAllowed(string path, string userAgent = "*")` — see [Filter URLs with robots.txt rules](#filter-urls-with-robotstxt-rules).
+
+### SitemapResult
+
+```csharp
+public sealed record SitemapResult
+{
+    public IReadOnlyList<SitemapEntry> Entries { get; init; } = [];
+    public IReadOnlyList<SitemapFailure> Failures { get; init; } = [];   // files that could not be read
+    public bool IsComplete { get; }                                      // no failures
+}
+
+public sealed record SitemapFailure
+{
+    public required string Url { get; init; }
+    public HttpStatusCode? StatusCode { get; init; }    // null when no answer came
+    public TimeSpan? RetryAfter { get; init; }
+    public Exception? Failure { get; init; }            // connection failure, timeout, not a sitemap
+}
+```
 
 ### SitemapEntry
 
